@@ -38,6 +38,8 @@ Files are read locally. PDF.js and Tesseract.js (including its worker, WASM and 
 ## Validation
 `node --test calculator.test.cjs`
 
-Five tests cover original pricing for all six item types, unit conversions, unlabeled dimensions, invalid inputs and excluded missing quantities. JavaScript syntax checks pass. Browser interaction verified dimension text → selected values → kitchen base 10 ft, wall 8 ft, loft 8 ft → ₹86,800, with print enabled after confirmation. Real file OCR, PDF rendering and mobile-device performance require testing with your sample plans after publishing. OCR/CDN availability can depend on network conditions.
+Six tests cover original pricing for all six item types, unit conversions, unlabeled dimensions, invalid inputs and excluded missing quantities. JavaScript syntax checks pass. Browser interaction verified dimension text → selected values → kitchen base 10 ft, wall 8 ft, loft 8 ft → ₹86,800, with print enabled after confirmation. Real file OCR, PDF rendering and mobile-device performance require testing with your sample plans after publishing. OCR/CDN availability can depend on network conditions.
+
+Reader update: scans images at 0°, 90°, 180° and 270° with enlarged labels, supports architectural hyphens/curly quotes and includes loading timeouts. Verified the supplied rotated floor-plan JPEG: the original produced no dimensions, the update produced five candidates including 10 ft 8 in and 12 ft. Some labels remain missing or misread; all candidates require manual verification. No client plan is included in the repository.
 
 Libraries: https://mozilla.github.io/pdf.js/ and https://github.com/naptha/tesseract.js

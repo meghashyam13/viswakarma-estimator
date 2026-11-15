@@ -4,3 +4,4 @@ test('converts explicit units and feet/inches',()=>{const d=dimensions(`10' 6" 3
 test('does not invent units for unlabeled numbers',()=>assert.deepEqual(dimensions('Kitchen 3000 x 4000'),[]));
 test('rejects negative and invalid inputs',()=>{assert.throws(()=>cost({type:'Kitchen',base:-2},p));assert.throws(()=>cost({type:'Paneling',panel:8},{...p,height:0}));assert.throws(()=>cost({type:'TV Unit',tv:'oops'},p))});
 test('missing quantities excluded',()=>assert.equal(cost({type:'Kitchen'},p),0));
+test('handles architectural hyphen notation and curly quotes',()=>{assert.deepEqual(dimensions(`10'-8” x 12’-0”`).map(x=>x.feet),[10.667,12])});
