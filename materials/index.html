@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Material Schedule | Viswakarma Creative Spaces</title>
+<meta name="description" content="Convert a cabinetry quotation to a room-wise plywood and laminate sheet estimate.">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header class="masthead"><div class="frame mast-content">
+  <a class="brand" href="../"><span class="mark" aria-hidden="true">V</span><span>VISWAKARMA<small>CREATIVE SPACES</small></span></a>
+  <a class="back" href="../">Plan estimator <span aria-hidden="true">↗</span></a>
+</div></header>
+<main class="frame">
+  <section class="hero">
+    <div><h1>Material schedule</h1><p>Turn a cabinetry quotation into a room-wise sheet estimate.</p></div>
+    <div class="measure">4′ × 8′ <small>Sheet format</small></div>
+  </section>
+  <section class="card upload-card" aria-labelledby="upload-title">
+    <div><h2 id="upload-title">Upload quotation</h2><p>Use a PDF with selectable text. Your quotation stays in your browser.</p></div>
+    <label class="primary upload">Choose PDF<input type="file" id="file" accept="application/pdf,.pdf"></label>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <details id="source" hidden><summary>View extracted quotation text</summary><pre id="source-text"></pre></details>
+  </section>
+  <section class="card editor" aria-labelledby="review-title">
+    <div class="section-head"><div><h2 id="review-title">Review cabinet details</h2><p>Check room, dimensions, depth, and construction before calculating.</p></div>
+      <button type="button" class="secondary" id="add">+ Add unit</button></div>
+    <label class="project">Project name<input type="text" id="project" placeholder="Project or quotation name" maxlength="84"></label>
+    <p class="empty" id="empty">Upload a quotation or add a unit to start.</p>
+    <div class="table-wrap" id="units-wrap" hidden><table class="units">
+      <thead><tr><th>Room</th><th>Unit</th><th>Width (ft)</th><th>Height (ft)</th><th>Depth (in)</th><th>Construction</th><th>Finished ends</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody id="units"></tbody>
+    </table></div>
+    <div class="editor-actions"><button class="primary" type="button" id="calculate" disabled>Calculate sheets</button><p id="validation" role="alert"></p></div>
+  </section>
+  <section id="output" class="card output" aria-labelledby="output-title" hidden>
+    <div class="section-head"><div><h2 id="output-title">Room-wise sheet estimate</h2><p>Individual rows are standalone estimates. Room subtotals reuse offcuts.</p></div>
+    <button type="button" class="primary" id="download">Download PDF</button></div>
+    <div id="summary" class="summary"></div>
+    <div id="results"></div>
+    <details class="assumptions"><summary>Calculation assumptions</summary><ul id="assumptions"></ul></details>
+  </section>
+</main>
+<script type="module" src="app.mjs"></script>
+</body></html>

@@ -43,3 +43,11 @@ Six tests cover original pricing for all six item types, unit conversions, unlab
 Reader update: scans images at 0°, 90°, 180° and 270° with enlarged labels, supports architectural hyphens/curly quotes and includes loading timeouts. Verified the supplied rotated floor-plan JPEG: the original produced no dimensions, the update produced five candidates including 10 ft 8 in and 12 ft. Some labels remain missing or misread; all candidates require manual verification. No client plan is included in the repository.
 
 Libraries: https://mozilla.github.io/pdf.js/ and https://github.com/naptha/tesseract.js
+
+## Quotation to material schedule
+
+Open `materials/` from the home page. Import a text-based cabinetry quotation PDF, review the inferred rooms, depths, construction types and finished ends, then choose **Calculate sheets** and **Download PDF**. The room subtotals allow shared offcuts inside each room. The PDF ends with separate project totals for 18 mm and 6 mm plywood and both laminates.
+
+The calculation is preliminary and uses 4 × 8 ft sheets, a 3 mm cut width and the full 8 ft sheet length for tall parts. Check profile fronts, cabinet construction, depth, grain and finishing allowances before ordering. PDF.js loads from a pinned CDN; quotation files are read locally. Scanned quotations can be entered manually in this version. A quotation or generated customer report should not be committed to this repository.
+
+To run locally, serve the repository directory over HTTP, for example `python -m http.server 8000`, and visit `http://localhost:8000/materials/`.
