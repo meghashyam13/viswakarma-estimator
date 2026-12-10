@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cutting Layouts | Viswakarma Creative Spaces</title>
+<meta name="description" content="Convert a cabinetry quotation to a room-wise plywood and laminate sheet estimate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&amp;family=Italiana&amp;display=swap">
+<link rel="stylesheet" href="style.css?v=5">
+</head><body>
+<header class="masthead">
+  <div class="frame mast-content">
+    <a class="brand" href="https://viswakarmacreativespaces.netlify.app/">
+      <img src="viswakarma-logo.webp" alt="Viswakarma Creative Spaces" width="2048" height="1052">
+    </a>
+    <nav class="mast-nav" aria-label="Main navigation">
+      <a class="nav-studio" href="https://viswakarmacreativespaces.netlify.app/">Studio</a>
+      <a class="nav-estimator" href="https://meghashyam13.github.io/viswakarma-estimator/">Plan Estimator</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <div class="frame hero-content">
+      <div><h1>Sheet <em>cutting layouts</em></h1><p>Turn a cabinetry quotation into a material estimate and a drawing for every sheet.</p></div>
+      <div class="measure">4′ × 8′ <small>Sheet format</small></div>
+    </div>
+  </section>
+  <div class="frame workspace">
+  <section class="card upload-card" aria-labelledby="upload-title">
+    <div><h2 id="upload-title">Upload cabinet quotation</h2><p>Use a quotation PDF with cabinet sizes and selectable text. <a class="back" href="https://meghashyam13.github.io/viswakarma-estimator/">Working from a floor plan?</a></p></div>
+    <label class="primary upload">Choose quotation PDF<input type="file" id="file" accept="application/pdf,.pdf"></label>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <p id="plan-help" hidden><a class="back" href="https://meghashyam13.github.io/viswakarma-estimator/">Open Plan Estimator</a></p>
+    <details id="source"><summary>View or paste quotation text</summary>
+      <label for="source-text">Review the extracted text or paste the cabinet rows below.</label>
+      <textarea id="source-text" rows="5" spellcheck="false" placeholder="Example: 1. Master Bedroom Wardrobe 7 × 9 ft"></textarea>
+      <button class="secondary" type="button" id="import-text">Import text</button>
+    </details>
+  </section>
+  <section class="card editor" aria-labelledby="review-title">
+    <div class="section-head"><div><h2 id="review-title">Review cabinet details</h2><p>Check room, dimensions, depth, and construction before calculating.</p></div>
+      <button type="button" class="secondary" id="add">+ Add unit</button></div>
+    <label class="project">Project name<input type="text" id="project" placeholder="Project or quotation name" maxlength="84"></label>
+    <p class="empty" id="empty">Upload a quotation or add a unit to start.</p>
+    <div class="table-wrap" id="units-wrap" hidden><table class="units">
+      <thead><tr><th>Room</th><th>Unit</th><th>Width (ft)</th><th>Height (ft)</th><th>Depth (in)</th><th>Construction</th><th>Finished ends</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody id="units"></tbody>
+    </table></div>
+    <div class="editor-actions"><button class="primary" type="button" id="calculate" disabled>Calculate sheets</button><p id="validation" role="alert"></p></div>
+  </section>
+  <section id="output" class="card output" aria-labelledby="output-title" hidden>
+    <div class="section-head"><div><h2 id="output-title">Room-wise sheet estimate</h2><p>Individual rows are standalone estimates. Room subtotals reuse offcuts.</p></div>
+    <button type="button" class="primary" id="download">Download drawing PDF</button></div>
+    <div id="summary" class="summary"></div>
+    <div id="results"></div>
+    <section class="cut-layouts" aria-labelledby="cut-title">
+      <h3 id="cut-title">Sheet cutting drawings</h3>
+      <p>4′ × 8′ stock · 3 mm kerf · dimensions in mm</p>
+      <div class="cut-selectors">
+        <label>Room and material <select id="cut-set"></select></label>
+        <label>Sheet <select id="cut-sheet"></select></label>
+      </div>
+      <div class="cut-preview">
+        <div class="cut-sidebar">
+          <h4>Cutting list</h4>
+          <table>
+            <thead><tr><th>Symbol</th><th>L (mm)</th><th>W (mm)</th><th>Qty</th></tr></thead>
+            <tbody id="cut-list"></tbody>
+          </table>
+        </div>
+        <div>
+          <p id="cut-details" class="cut-details" aria-live="polite"></p>
+          <div id="cut-drawing" class="cut-board"></div>
+          <div class="table-wrap"><table class="cut-register">
+            <thead><tr><th>ID</th><th>Unit</th><th>Panel</th><th>Size (mm)</th><th>Orientation</th></tr></thead>
+            <tbody id="cut-parts"></tbody>
+          </table></div>
+        </div>
+      </div>
+      <p class="cut-note">Check grain direction, edge trimming, and saw cut order before using these layouts in the workshop.</p>
+    </section>
+    <details class="assumptions"><summary>Calculation assumptions</summary><ul id="assumptions"></ul></details>
+  </section>
+  </div>
+</main>
+<script type="module" src="app.mjs?v=5"></script>
+</body></html>
