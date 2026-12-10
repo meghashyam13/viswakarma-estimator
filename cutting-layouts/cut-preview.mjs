@@ -1,6 +1,6 @@
-import { workshopIndex } from "./workshop.mjs?v=7";
-import { STOCK } from "./estimate.mjs?v=7";
-import { describeSheet, dimension, layoutSets } from "./cut-layout.mjs?v=7";
+import { workshopIndex } from "./workshop.mjs?v=8";
+import { STOCK } from "./estimate.mjs?v=8";
+import { describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=8";
 
 const NS = "http://www.w3.org/2000/svg";
 function svg(tag, attributes, label) {
@@ -51,10 +51,11 @@ function option(select, text, value) {
   select.append(entry);
 }
 
-export function renderCutPreview(groups) {
+export function renderCutPreview(groups, finishes) {
   const sets = layoutSets(groups);
   const byId = new Map(workshopIndex(groups).flatMap(unit => unit.panels.map(panel => [panel.id,panel])));
   const category = document.getElementById("cut-set");
+  const lamination = document.getElementById("sheet-lamination");
   const sheetSelect = document.getElementById("cut-sheet");
   const target = document.getElementById("cut-drawing");
   const details = document.getElementById("cut-details");
@@ -67,8 +68,9 @@ export function renderCutPreview(groups) {
     if (!set) return;
     const sheet = describeSheet(set,Number(sheetSelect.value));
     target.replaceChildren(drawing(sheet));
+    lamination.textContent = sheetLaminationText(sheet,finishes);
     details.textContent = sheet.code + " · Sheet " + sheet.number + " of " + sheet.total + " · " + sheet.parts.length +
-      " panels · " + sheet.use + "% panel coverage · " + dimension(100-sheet.use) + "% unused including kerf";
+      " panels · " + sheet.use + "% panel coverage after cutting · " + dimension(100-sheet.use) + "% unused including kerf";
     table.replaceChildren();
     for (const part of sheet.cuttingList) {
       const row = document.createElement("tr");

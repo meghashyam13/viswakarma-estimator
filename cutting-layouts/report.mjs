@@ -1,7 +1,7 @@
-import { MATERIALS, OPTIONS, STOCK, TYPES } from "./estimate.mjs?v=7";
-import { CUT_NOTE, describeSheet, dimension, layoutSets } from "./cut-layout.mjs?v=7";
+import { MATERIALS, OPTIONS, STOCK, TYPES } from "./estimate.mjs?v=8";
+import { CUT_NOTE, describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=8";
 
-import { finishNames, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=7";
+import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=8";
 
 const PAGE_W = 595, PAGE_H = 842, LEFT = 42, RIGHT = PAGE_W - 42;
 const safe = text => String(text).normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
@@ -60,7 +60,8 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
       "   |   Unused incl. kerf " + dimension(100-sheet.use) + "%",LEFT,158,10);
     text("Stock " + dimension(STOCK.width) + " x " + dimension(STOCK.height) +
       " mm   |   Kerf " + STOCK.kerf + " mm   |   Edge trim " + STOCK.edgeTrim + " mm",LEFT,176,9);
-    rule(188);
+    wrapped(sheetLaminationText(sheet,finishes),LEFT,190,108,8);
+    rule(208);
   }
   function vertical(value,x,top,size) {
     ops.push("0.11 0.19 0.16 rg BT /F1 " + size + " Tf 0 1 -1 0 " + x + " " + (PAGE_H-top)
@@ -69,7 +70,7 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
   function drawSheet(sheet) {
     drawingPage(sheet);
     sheetPages.set(sheet.code,pages.length);
-    const top = 222, x = 245, width = 252, startX = LEFT+3;
+    const top = 232, x = 245, width = 248, startX = LEFT+3;
     const scale = width/STOCK.width;
     const height = STOCK.height*scale;
     text(dimension(STOCK.width) + " mm",x+106,top-8,8);
@@ -104,13 +105,14 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
         vertical(label,left+8,middleY+label.length*1.55,6.4);
       }
     }
-    text("Unshaded area includes offcuts and kerf.",x,746,7.7);
+    text(sheet.appliedFace === undefined ? "Unshaded area includes offcuts and kerf."
+      : "Apply as one full sheet. Drawing is a reference to the ply cut layout.",x,746,7.7);
 
     const cols = [startX,89,145,198];
     const perPage = 25;
     for (let offset = 0; offset < sheet.cuttingList.length; offset += perPage) {
       if (offset) drawingPage(sheet,true);
-      text("Cutting list",startX,207,11,true);
+      text("Cutting list",startX,222,11,true);
       ["Symbol","Length","Width","Qty"].forEach((heading,i) => text(heading,cols[i],227,8,true));
       for (const [i,part] of sheet.cuttingList.slice(offset,offset+perPage).entries()) {
         const lineY = 245+i*15;
@@ -167,7 +169,7 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
     }
     start("Workshop procedure");
     y = wrapped(finishes.inner+"  |  "+finishes.outer,LEFT,y+10,100,11)+11;
-    y = wrapped("Confirm the approved laminate finish and grain before pressing. Enter the finish references on the site to print them here.",LEFT,y,100,10)+13;
+    y = wrapped("Default finishes are shown above. Unit overrides are shown on each sheet. Confirm grain and any backing before pressing.",LEFT,y,100,10)+13;
     WORKSHOP_STEPS.forEach((step,i) => {
       y = wrapped((i+1)+". "+step,LEFT,y,99,10)+11;
     });
@@ -185,8 +187,7 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
         text(panel.id+" / "+panel.panel,LEFT+5,y+13,9.5,true);
         y += 31;
         for (const [i,side] of panel.sides.entries()) {
-          const laminate = panel.finishes[i] === "OL" ? finishes.outer
-            : panel.finishes[i] === "IL" ? finishes.inner : "No laminate allocated";
+          const laminate = panelFinish(panel,i,finishes);
           y = wrapped("Face "+(i===0 ? "A" : "B")+" - "+side+": "+laminate,LEFT+5,y,100,9);
         }
         deferred.push({ops,x:LEFT+5,top:y,label:()=>Object.values(panel.sheets)
@@ -210,7 +211,7 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
       const detail = `${item.depth} in deep | ${TYPES[item.type][0]} | ${item.ends} finished ends`;
       dataRow(`${name} / ${size}`,item.counts,false,detail);
     }
-    dataRow("Room subtotal (shared offcuts)",group.counts,true);
+    dataRow("Room subtotal (compatible faces)",group.counts,true);
     y += 9;
   }
   ensure(190);
@@ -241,6 +242,13 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
     header();
     dataRow("Total sheets by material",totals,true);
     text("18 mm ply: " + totals[0] + " sheets  |  6 mm ply: " + totals[1] + " sheets",LEFT,y+20,11,true);
+    y += 44;
+    text("Full laminate sheets by finish",LEFT,y,12,true);
+    y += 20;
+    for (const item of laminateOrder(groups)) {
+      if (y > 758) { start("Laminate sheet totals (continued)"); y += 6; }
+      y = wrapped(item.type + " / " + item.finish + ": " + item.count + " full sheets",LEFT,y,100,10)+3;
+    }
   }
 
   for (const link of deferred) {

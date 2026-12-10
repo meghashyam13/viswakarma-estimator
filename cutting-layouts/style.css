@@ -327,3 +327,7 @@ summary { cursor: pointer; font-size: 13px; font-weight: 700; }
 .workshop-unit > p { padding: 6px 0; }
 .workshop-table { min-width: 735px; }
 #workshop-steps { font-size: 14px; }
+
+.sheet-lamination { padding: 8px 11px; margin-bottom: 10px; background: var(--tint); font-weight: 700; }
+
+.units td:nth-child(8), .units td:nth-child(9) { min-width: 150px; }

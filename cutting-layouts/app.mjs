@@ -1,9 +1,9 @@
-import { MATERIALS, TYPES, OPTIONS, estimate, quotationRows } from "./estimate.mjs?v=7";
+import { MATERIALS, TYPES, OPTIONS, estimate, quotationRows } from "./estimate.mjs?v=8";
 import { looksLikeFloorPlan, readQuotation } from "./quote.mjs?v=3";
-import { reportPdf } from "./report.mjs?v=7";
-import { renderCutPreview } from "./cut-preview.mjs?v=7";
+import { reportPdf } from "./report.mjs?v=8";
+import { renderCutPreview } from "./cut-preview.mjs?v=8";
 
-import { finishNames, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=7";
+import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=8";
 
 const $ = id => document.getElementById(id);
 const create = (tag,text) => {
@@ -35,7 +35,7 @@ function renderInputs() {
           option.value = value;
           input.append(option);
         }
-      } else if (!["room","name"].includes(key)) {
+      } else if (!["room","name","innerFinish","outerFinish"].includes(key)) {
         input.type = "number";
         input.step = "any";
         input.min = "0";
@@ -48,7 +48,7 @@ function renderInputs() {
           row.ends = 1;
           row.endSide = input.value;
         } else {
-          row[key] = ["type","room","name"].includes(key) ? input.value : Number(input.value);
+          row[key] = ["type","room","name","innerFinish","outerFinish"].includes(key) ? input.value : Number(input.value);
         }
         invalidate();
       });
@@ -62,6 +62,8 @@ function renderInputs() {
     field("depth","depth in inches");
     field("type","construction",Object.entries(TYPES).map(([key,[label]]) => [key,label]));
     field("ends","finished ends",[[0,"None"],["Left","Left only"],["Right","Right only"],[2,"Both"]]);
+    field("innerFinish","inner finish override");
+    field("outerFinish","outer finish override");
     const actions = create("td");
     const remove = create("button","×");
     remove.type = "button";
@@ -115,7 +117,7 @@ function renderReport(result) {
     $("results").append(section);
   }
   renderWorkshop(result.groups);
-  renderCutPreview(result.groups);
+  renderCutPreview(result.groups,selectedFinishes());
   $("output").hidden = false;
   $("output").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -128,6 +130,11 @@ function renderWorkshop(groups) {
   const names = selectedFinishes();
   $("finish-legend").textContent = names.inner + " | " + names.outer +
     ". Enter the approved finish references above before production.";
+  const order = $("laminate-order");
+  order.replaceChildren();
+  for (const item of laminateOrder(groups)) {
+    order.append(create("li",item.type+" · "+item.finish+" · "+item.count+" full sheets"));
+  }
   $("workshop-units").replaceChildren();
   for (const unit of workshopIndex(groups)) {
     const detail = create("details");
@@ -143,7 +150,7 @@ function renderWorkshop(groups) {
     for (const panel of unit.panels) {
       const tr = create("tr");
       const faces = panel.sides.map((side,i) => side + " · " +
-        (panel.finishes[i] === "OL" ? names.outer : panel.finishes[i] === "IL" ? names.inner : "No laminate allocated"));
+        panelFinish(panel,i,names));
       for (const cell of [panel.id + " · " + panel.panel,...faces,Object.values(panel.sheets).join(" / ")]) {
         tr.append(create("td",cell));
       }
@@ -249,7 +256,7 @@ $("add").onclick = () => {
 $("calculate").onclick = () => {
   invalidate();
   if (!state.rows.length) return;
-  const result = estimate(state.rows);
+  const result = estimate(state.rows, {inner:$("inner-finish").value,outer:$("outer-finish").value});
   if (result.errors.length) {
     for (const {index} of result.errors) $("units").children[index].classList.add("invalid");
     const error = result.errors[0];
@@ -274,7 +281,7 @@ $("download").onclick = () => {
 };
 
 for (const field of ["inner-finish","outer-finish"]) $(field).addEventListener("change",() => {
-  if (state.result) renderWorkshop(state.result.groups);
+  if (state.result) invalidate();
 });
 for (const step of WORKSHOP_STEPS) $("workshop-steps").append(create("li",step));
 for (const note of OPTIONS) $("assumptions").append(create("li",note));
