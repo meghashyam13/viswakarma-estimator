@@ -110,13 +110,13 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
 
     if (sheet.parts.some(p=>p.approvedHiddenReverse)) text("* Approved outer finish on concealed reverse.",LEFT,759,8);
     const cols = [startX,89,145,198];
-    const perPage = 25;
+    const columnHeaderY = 244, firstRowY = 264, rowHeight = 15, perPage = 24;
     for (let offset = 0; offset < sheet.cuttingList.length; offset += perPage) {
       if (offset) drawingPage(sheet,true);
       text("Cutting list",startX,222,11,true);
-      ["Symbol","Length","Width","Qty"].forEach((heading,i) => text(heading,cols[i],227,8,true));
+      ["Symbol","Length","Width","Qty"].forEach((heading,i) => text(heading,cols[i],columnHeaderY,8,true));
       for (const [i,part] of sheet.cuttingList.slice(offset,offset+perPage).entries()) {
-        const lineY = 245+i*15;
+        const lineY = firstRowY+i*rowHeight;
         [part.id,part.length,part.width,part.quantity].forEach((value,j) => text(value,cols[j],lineY,8));
       }
       text("Millimetres  |  One physical sheet",startX,634,8,true);
@@ -128,7 +128,8 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
       }
       text(CUT_NOTE,LEFT,775,8);
     }
-    let lineY = 265 + Math.min(25,sheet.cuttingList.length % 25 || 25)*15;
+    const lastRowCount = sheet.cuttingList.length % perPage || perPage;
+    let lineY = firstRowY + lastRowCount*rowHeight + 8;
     function keyHeader() {
       if (lineY > 575) { drawingPage(sheet,true); lineY = 216; }
       text("Size symbol / Full panel ID",startX,lineY,9,true);
