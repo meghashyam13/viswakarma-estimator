@@ -1,5 +1,6 @@
-import { STOCK } from "./estimate.mjs?v=5";
-import { describeSheet, dimension, layoutSets } from "./cut-layout.mjs?v=5";
+import { workshopIndex } from "./workshop.mjs?v=7";
+import { STOCK } from "./estimate.mjs?v=7";
+import { describeSheet, dimension, layoutSets } from "./cut-layout.mjs?v=7";
 
 const NS = "http://www.w3.org/2000/svg";
 function svg(tag, attributes, label) {
@@ -26,7 +27,7 @@ function drawing(sheet) {
   for (const part of sheet.parts) {
     const rect = svg("rect",{x:part.x,y:part.y,width:part.width,height:part.height,
       fill:sheet.colour,stroke:"#594b3b","stroke-width":4});
-    rect.append(svg("title",{},part.id + " · " + part.unit + " · " + part.panel + " · " + part.size + " mm"));
+    rect.append(svg("title",{},part.id + " · " + part.panelId + " · " + part.unit + " · " + part.panel + " · " + part.size + " mm"));
     image.append(rect);
     const size = Math.min(44,part.width/4,part.height/2);
     if (size < 14) continue;
@@ -35,6 +36,10 @@ function drawing(sheet) {
     image.append(svg("text",{x,y:dimensionsFit ? y-9 : y+size*.33,
       "font-size":size,"font-weight":"bold","text-anchor":"middle",fill:"#29241c"},part.id));
     if (dimensionsFit) image.append(svg("text",{x,y:y+38,"font-size":34,"text-anchor":"middle",fill:"#29241c"},part.size));
+    const idSize = Math.min(31,part.width/(part.panelId.length*.68),part.height/4);
+    if (dimensionsFit && idSize > 12 && part.height > 170) {
+      image.append(svg("text",{x,y:y+74,"font-size":idSize,"text-anchor":"middle",fill:"#29241c"},part.panelId));
+    }
   }
   return image;
 }
@@ -48,6 +53,7 @@ function option(select, text, value) {
 
 export function renderCutPreview(groups) {
   const sets = layoutSets(groups);
+  const byId = new Map(workshopIndex(groups).flatMap(unit => unit.panels.map(panel => [panel.id,panel])));
   const category = document.getElementById("cut-set");
   const sheetSelect = document.getElementById("cut-sheet");
   const target = document.getElementById("cut-drawing");
@@ -61,7 +67,7 @@ export function renderCutPreview(groups) {
     if (!set) return;
     const sheet = describeSheet(set,Number(sheetSelect.value));
     target.replaceChildren(drawing(sheet));
-    details.textContent = "Sheet " + sheet.number + " of " + sheet.total + " · " + sheet.parts.length +
+    details.textContent = sheet.code + " · Sheet " + sheet.number + " of " + sheet.total + " · " + sheet.parts.length +
       " panels · " + sheet.use + "% panel coverage · " + dimension(100-sheet.use) + "% unused including kerf";
     table.replaceChildren();
     for (const part of sheet.cuttingList) {
@@ -76,7 +82,10 @@ export function renderCutPreview(groups) {
     list.replaceChildren();
     for (const part of sheet.parts) {
       const row = document.createElement("tr");
-      for (const value of [part.id,part.unit,part.panel,part.size,part.rotated ? "90°" : part.grainLocked ? "Lengthwise" : "0°"]) {
+      const material = sheet.materialIndex === 2 ? "IL" : sheet.materialIndex === 3 ? "OL" : "";
+      const face = material ? byId.get(part.panelId).finishes.indexOf(material) : -1;
+      const label = face >= 0 ? part.panelId + " · Face " + (face === 0 ? "A" : "B") : part.panelId;
+      for (const value of [part.id,label,part.unit,part.panel,part.size,part.rotated ? "90°" : part.grainLocked ? "Lengthwise" : "0°"]) {
         const cell = document.createElement("td");
         cell.textContent = value;
         row.append(cell);

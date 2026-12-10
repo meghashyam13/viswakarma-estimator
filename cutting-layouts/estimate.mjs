@@ -190,7 +190,7 @@ function modules(width, type) {
 
 function cabinet(bom, widths, height, depth, config) {
   const [ply, backPly, inner, outer] = bom;
-  const { type, ends, upper } = config;
+  const { type, ends, endSide, upper } = config;
   const hasBack = type !== "sink";
   const hasShelf = type === "cabinet" || type === "profile";
   const drawers = type === "tandem" ? 3 : 0;
@@ -198,8 +198,10 @@ function cabinet(bom, widths, height, depth, config) {
   const h = height * IN;
   const section = upper ? "Upper" : "Main";
   const add = (material, w, l, label, rotate = true) => material.push({ w, h: l, rotate, label });
-  if (type !== "fronts") for (let i = 0; i < ends; i++) {
-    add(outer, d, h, section + " finished end " + (i+1), false);
+  const finish = ends === 2 ? ["Left","Right"] : ends === 1 ? [endSide || "Left"] : [];
+  if (type !== "fronts") for (const side of finish) {
+    const module = side === "Left" ? 1 : widths.length;
+    add(outer, d, h, section + " M" + module + " · " + side + " side", false);
   }
   for (const [index,width] of widths.entries()) {
     const w = width * IN, inside = w - 36;
@@ -251,7 +253,7 @@ export function panelsFor(row) {
   const bom = MATERIALS.map(() => []);
   const widths = modules(width, type);
   for (let remaining = height * 12; remaining > EPS; remaining -= 96) {
-    cabinet(bom, widths, Math.min(remaining, 96), depth, { type, ends, upper: remaining < height * 12 });
+    cabinet(bom, widths, Math.min(remaining, 96), depth, { type, ends, endSide: row.endSide, upper: remaining < height * 12 });
   }
   if (bom.flat().some(p => p.w <= 0 || p.h <= 0)) throw Error("A panel is too small for the selected construction.");
   return bom;
@@ -303,7 +305,7 @@ function runPacking(parts, mode, retainPlacements) {
     if (retainPlacements) {
       const { x, y, w, h } = best.piece;
       placements[best.index].push({ x, y, width: w-KERF, height: h-KERF,
-        rotated: Math.abs(w-KERF-p.w) > EPS, grainLocked: !p.rotate, panel: p.label, unit: p.unit });
+        rotated: Math.abs(w-KERF-p.w) > EPS, grainLocked: !p.rotate, panel: p.label, unit: p.unit, panelId: p.panelId });
     }
   }
   return retainPlacements ? placements : sheets.length;
@@ -346,8 +348,13 @@ export function estimate(rows) {
       if (!rooms.has(key)) rooms.set(key, { name: unassigned ? `${room} · ${row.name.trim()}` : room,
         lines: [], parts: MATERIALS.map(() => []) });
       const group = rooms.get(key);
-      group.lines.push({ ...row, counts });
-      bom.forEach((parts, i) => group.parts[i].push(...parts.map(part => ({...part, unit: row.name.trim()}))));
+      const code = "U" + String(index+1).padStart(2,"0");
+      group.lines.push({ ...row, counts, code });
+      const ids = new Map();
+      bom.forEach((parts, i) => group.parts[i].push(...parts.map(part => {
+        if (!ids.has(part.label)) ids.set(part.label, code + "-" + String(ids.size+1).padStart(2,"0"));
+        return { ...part, unit: row.name.trim(), panelId: ids.get(part.label) };
+      })));
     } catch (error) {
       errors.push({ index, message: error.message });
     }

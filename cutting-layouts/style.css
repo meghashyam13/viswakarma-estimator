@@ -319,3 +319,11 @@ summary { cursor: pointer; font-size: 13px; font-weight: 700; }
   .cut-preview { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .cut-board { width: min(100%, 345px); }
 }
+
+.finish-fields { display: flex; flex-wrap: wrap; gap: 12px 18px; margin: 0 0 16px; }
+.finish-fields label { display: grid; font-size: 14px; font-weight: 700; gap: 4px; }
+.finish-fields input { width: min(270px, 75vw); }
+.workshop-unit { margin-top: 7px; padding: 8px; border: 1px solid var(--line); }
+.workshop-unit > p { padding: 6px 0; }
+.workshop-table { min-width: 735px; }
+#workshop-steps { font-size: 14px; }

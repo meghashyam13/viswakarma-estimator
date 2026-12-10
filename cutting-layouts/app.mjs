@@ -1,7 +1,9 @@
-import { MATERIALS, TYPES, OPTIONS, estimate, quotationRows } from "./estimate.mjs?v=5";
+import { MATERIALS, TYPES, OPTIONS, estimate, quotationRows } from "./estimate.mjs?v=7";
 import { looksLikeFloorPlan, readQuotation } from "./quote.mjs?v=3";
-import { reportPdf } from "./report.mjs?v=5";
-import { renderCutPreview } from "./cut-preview.mjs?v=5";
+import { reportPdf } from "./report.mjs?v=7";
+import { renderCutPreview } from "./cut-preview.mjs?v=7";
+
+import { finishNames, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=7";
 
 const $ = id => document.getElementById(id);
 const create = (tag,text) => {
@@ -40,9 +42,14 @@ function renderInputs() {
       } else {
         input.maxLength = key === "room" ? 64 : 90;
       }
-      input.value = row[key] ?? "";
+      input.value = key === "ends" && row.ends === 1 ? (row.endSide || "Left") : row[key] ?? "";
       input.addEventListener("input",() => {
-        row[key] = ["type","room","name"].includes(key) ? input.value : Number(input.value);
+        if (key === "ends" && ["Left","Right"].includes(input.value)) {
+          row.ends = 1;
+          row.endSide = input.value;
+        } else {
+          row[key] = ["type","room","name"].includes(key) ? input.value : Number(input.value);
+        }
         invalidate();
       });
       td.append(input);
@@ -54,7 +61,7 @@ function renderInputs() {
     field("height","height in feet");
     field("depth","depth in inches");
     field("type","construction",Object.entries(TYPES).map(([key,[label]]) => [key,label]));
-    field("ends","finished ends",[[0,"0"],[1,"1"],[2,"2"]]);
+    field("ends","finished ends",[[0,"None"],["Left","Left only"],["Right","Right only"],[2,"Both"]]);
     const actions = create("td");
     const remove = create("button","×");
     remove.type = "button";
@@ -107,9 +114,46 @@ function renderReport(result) {
     section.append(wrap);
     $("results").append(section);
   }
+  renderWorkshop(result.groups);
   renderCutPreview(result.groups);
   $("output").hidden = false;
   $("output").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function selectedFinishes() {
+  return finishNames($("inner-finish").value,$("outer-finish").value);
+}
+
+function renderWorkshop(groups) {
+  const names = selectedFinishes();
+  $("finish-legend").textContent = names.inner + " | " + names.outer +
+    ". Enter the approved finish references above before production.";
+  $("workshop-units").replaceChildren();
+  for (const unit of workshopIndex(groups)) {
+    const detail = create("details");
+    detail.className = "workshop-unit";
+    detail.append(create("summary",unit.code + " · " + unit.room + " · " + unit.name),create("p",unit.instruction));
+    const wrapper = create("div");
+    wrapper.className = "table-wrap";
+    const table = create("table"), head = create("thead"), row = create("tr");
+    table.className = "workshop-table";
+    for (const title of ["Panel ID / position","Face A","Face B","Sheets"]) row.append(create("th",title));
+    head.append(row);
+    const body = create("tbody");
+    for (const panel of unit.panels) {
+      const tr = create("tr");
+      const faces = panel.sides.map((side,i) => side + " · " +
+        (panel.finishes[i] === "OL" ? names.outer : panel.finishes[i] === "IL" ? names.inner : "No laminate allocated"));
+      for (const cell of [panel.id + " · " + panel.panel,...faces,Object.values(panel.sheets).join(" / ")]) {
+        tr.append(create("td",cell));
+      }
+      body.append(tr);
+    }
+    table.append(head,body);
+    wrapper.append(table);
+    detail.append(wrapper);
+    $("workshop-units").append(detail);
+  }
 }
 
 function showImportedRows(rows, sourceDescription) {
@@ -220,7 +264,7 @@ $("calculate").onclick = () => {
 $("download").onclick = () => {
   if (!state.result) return;
   const title = $("project").value.trim() || "Quotation";
-  const bytes = reportPdf({title,...state.result});
+  const bytes = reportPdf({title,...state.result,finishes:selectedFinishes()});
   const url = URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
   const link = create("a");
   link.href = url;
@@ -229,4 +273,8 @@ $("download").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url),1000);
 };
 
+for (const field of ["inner-finish","outer-finish"]) $(field).addEventListener("change",() => {
+  if (state.result) renderWorkshop(state.result.groups);
+});
+for (const step of WORKSHOP_STEPS) $("workshop-steps").append(create("li",step));
 for (const note of OPTIONS) $("assumptions").append(create("li",note));

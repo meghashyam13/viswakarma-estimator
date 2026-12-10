@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&amp;family=Italiana&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head><body>
 <header class="masthead">
   <div class="frame mast-content">
@@ -42,6 +42,10 @@
     <div class="section-head"><div><h2 id="review-title">Review cabinet details</h2><p>Check room, dimensions, depth, and construction before calculating.</p></div>
       <button type="button" class="secondary" id="add">+ Add unit</button></div>
     <label class="project">Project name<input type="text" id="project" placeholder="Project or quotation name" maxlength="84"></label>
+    <div class="finish-fields">
+      <label>Inner laminate finish / SKU<input id="inner-finish" maxlength="45" placeholder="Optional. Enter approved IL finish"></label>
+      <label>Outer laminate finish / SKU<input id="outer-finish" maxlength="45" placeholder="Optional. Enter approved OL finish"></label>
+    </div>
     <p class="empty" id="empty">Upload a quotation or add a unit to start.</p>
     <div class="table-wrap" id="units-wrap" hidden><table class="units">
       <thead><tr><th>Room</th><th>Unit</th><th>Width (ft)</th><th>Height (ft)</th><th>Depth (in)</th><th>Construction</th><th>Finished ends</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
@@ -54,6 +58,12 @@
     <button type="button" class="primary" id="download">Download drawing PDF</button></div>
     <div id="summary" class="summary"></div>
     <div id="results"></div>
+    <section class="cut-layouts" aria-labelledby="workshop-title">
+      <h3 id="workshop-title">Workshop index and assembly</h3>
+      <p id="finish-legend"></p>
+      <details><summary>Read the workshop procedure</summary><ol id="workshop-steps"></ol></details>
+      <div id="workshop-units"></div>
+    </section>
     <section class="cut-layouts" aria-labelledby="cut-title">
       <h3 id="cut-title">Sheet cutting drawings</h3>
       <p>4′ × 8′ stock · 3 mm kerf · dimensions in mm</p>
@@ -73,7 +83,7 @@
           <p id="cut-details" class="cut-details" aria-live="polite"></p>
           <div id="cut-drawing" class="cut-board"></div>
           <div class="table-wrap"><table class="cut-register">
-            <thead><tr><th>ID</th><th>Unit</th><th>Panel</th><th>Size (mm)</th><th>Orientation</th></tr></thead>
+            <thead><tr><th>Size symbol</th><th>Panel ID</th><th>Unit</th><th>Panel</th><th>Size (mm)</th><th>Orientation</th></tr></thead>
             <tbody id="cut-parts"></tbody>
           </table></div>
         </div>
@@ -84,5 +94,5 @@
   </section>
   </div>
 </main>
-<script type="module" src="app.mjs?v=5"></script>
+<script type="module" src="app.mjs?v=7"></script>
 </body></html>

@@ -1,13 +1,17 @@
-import { MATERIALS, OPTIONS, STOCK, TYPES } from "./estimate.mjs?v=5";
-import { CUT_NOTE, describeSheet, dimension, layoutSets } from "./cut-layout.mjs?v=5";
+import { MATERIALS, OPTIONS, STOCK, TYPES } from "./estimate.mjs?v=7";
+import { CUT_NOTE, describeSheet, dimension, layoutSets } from "./cut-layout.mjs?v=7";
+
+import { finishNames, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=7";
 
 const PAGE_W = 595, PAGE_H = 842, LEFT = 42, RIGHT = PAGE_W - 42;
 const safe = text => String(text).normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[×]/g,"x").replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/·/g,"-")
   .replace(/[–—]/g,"-").replace(/[^\x20-\x7e]/g,"?").replace(/[\\()]/g,"\\$&");
 
-export function reportPdf({ title, groups, totals }) {
-  const pages = [];
+export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
+  const units = workshopIndex(groups);
+  const byId = new Map(units.flatMap(unit=>unit.panels.map(panel=>[panel.id,panel])));
+  const pages = [], deferred = [], guidePages = new Map(), sheetPages = new Map();
   let ops, y;
   const text = (value,x,top,size=10,bold=false) => {
     ops.push(`0.11 0.19 0.16 rg BT /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x} ${PAGE_H-top} Tm (${safe(value)}) Tj ET`);
@@ -52,7 +56,7 @@ export function reportPdf({ title, groups, totals }) {
   function drawingPage(sheet, continuation=false) {
     start(continuation ? "Cutting list continued" : "Sheet cutting drawing");
     text((sheet.room + " / " + sheet.material).slice(0,82),LEFT,139,12,true);
-    text("Layout " + sheet.number + " of " + sheet.total + "   |   Panels " + sheet.parts.length +
+    text(sheet.code + "  |  Layout " + sheet.number + " of " + sheet.total + "   |   Panels " + sheet.parts.length +
       "   |   Unused incl. kerf " + dimension(100-sheet.use) + "%",LEFT,158,10);
     text("Stock " + dimension(STOCK.width) + " x " + dimension(STOCK.height) +
       " mm   |   Kerf " + STOCK.kerf + " mm   |   Edge trim " + STOCK.edgeTrim + " mm",LEFT,176,9);
@@ -64,6 +68,7 @@ export function reportPdf({ title, groups, totals }) {
   }
   function drawSheet(sheet) {
     drawingPage(sheet);
+    sheetPages.set(sheet.code,pages.length);
     const top = 222, x = 245, width = 252, startX = LEFT+3;
     const scale = width/STOCK.width;
     const height = STOCK.height*scale;
@@ -81,10 +86,12 @@ export function reportPdf({ title, groups, totals }) {
       const name = part.panel.split(" · ").at(-1);
       if (w >= 59 && h >= 33) {
         const label = tag + " " + name.slice(0,Math.floor(w/4)-tag.length-2);
-        text(label,middleX-label.length*1.92,middleY+3,7,true);
+        text(label,middleX-label.length*1.92,middleY-1,7,true);
+        if (part.panelId && w >= 47) text(part.panelId,middleX-part.panelId.length*1.7,middleY+9,6.8);
       } else if (w >= 31 && h >= 85) {
         const label = tag + " " + name.slice(0,Math.floor(h/4)-tag.length-2);
         vertical(label,middleX,middleY+label.length*1.75,7);
+        if (part.panelId && w >= 42) vertical(part.panelId,middleX+9,middleY+part.panelId.length*1.7,6.8);
       } else {
         text(tag,middleX-tag.length*size*.26,middleY+size*.30,size,true);
       }
@@ -118,7 +125,77 @@ export function reportPdf({ title, groups, totals }) {
       }
       text(CUT_NOTE,LEFT,775,8);
     }
+    let lineY = 265 + Math.min(25,sheet.cuttingList.length % 25 || 25)*15;
+    function keyHeader() {
+      if (lineY > 575) { drawingPage(sheet,true); lineY = 216; }
+      text("Size symbol / Full panel ID",startX,lineY,9,true);
+      lineY += 13;
+    }
+    keyHeader();
+    for (const part of sheet.parts) {
+      if (lineY > 609) { drawingPage(sheet,true); lineY = 216; keyHeader(); }
+      const material = sheet.materialIndex === 2 ? "IL" : sheet.materialIndex === 3 ? "OL" : "";
+      const face = material ? byId.get(part.panelId).finishes.indexOf(material) : -1;
+      const faceTag = face >= 0 ? " / Face " + (face === 0 ? "A" : "B") : "";
+      text(part.id + "   " + part.panelId + faceTag + "   " + part.panel.split(" · ").at(-1).slice(0,16),startX,lineY,8);
+      text("At "+dimension(part.x)+", "+dimension(part.y)+" mm from sheet top-left",startX+11,lineY+9,7);
+      lineY += 22;
+    }
   }
+
+  function wrapped(value,x,top,max,size=9) {
+    let line = "";
+    for (const word of value.split(/\s+/)) {
+      if (line && (line+" "+word).length > max) { text(line,x,top,size); top += size+4; line = ""; }
+      line += (line ? " " : "")+word;
+    }
+    if (line) { text(line,x,top,size); top += size+4; }
+    return top;
+  }
+
+  if (units.length) {
+    start("Workshop index");
+    text("Find the unit in this list, then use its panel ID and numbered cutting-sheet references.",LEFT,y,10);
+    y += 24;
+    for (const unit of units) {
+      if (y+23 > 760) start("Workshop index (continued)");
+      text(unit.code,LEFT,y+13,9.5,true);
+      text((unit.room + " / " + unit.name).slice(0,69),LEFT+43,y+13,9.5);
+      deferred.push({ ops, x:RIGHT-63, top:y+13, label:() => "Guide p. " + guidePages.get(unit.code) });
+      y += 22;
+      rule(y);
+    }
+    start("Workshop procedure");
+    y = wrapped(finishes.inner+"  |  "+finishes.outer,LEFT,y+10,100,11)+11;
+    y = wrapped("Confirm the approved laminate finish and grain before pressing. Enter the finish references on the site to print them here.",LEFT,y,100,10)+13;
+    WORKSHOP_STEPS.forEach((step,i) => {
+      y = wrapped((i+1)+". "+step,LEFT,y,99,10)+11;
+    });
+    for (const unit of units) {
+      function unitPage(continued=false) {
+        start(continued ? "Unit assembly guide (continued)" : "Unit assembly guide");
+        text((unit.code + " / " + unit.room + " / " + unit.name).slice(0,90),LEFT,y+13,11,true);
+        y = wrapped(unit.instruction,LEFT,y+33,100,9)+8;
+      }
+      unitPage();
+      guidePages.set(unit.code,pages.length);
+      for (const panel of unit.panels) {
+        if (y+62 > 767) unitPage(true);
+        band(y,19,"0.95 0.93 0.88");
+        text(panel.id+" / "+panel.panel,LEFT+5,y+13,9.5,true);
+        y += 31;
+        for (const [i,side] of panel.sides.entries()) {
+          const laminate = panel.finishes[i] === "OL" ? finishes.outer
+            : panel.finishes[i] === "IL" ? finishes.inner : "No laminate allocated";
+          y = wrapped("Face "+(i===0 ? "A" : "B")+" - "+side+": "+laminate,LEFT+5,y,100,9);
+        }
+        deferred.push({ops,x:LEFT+5,top:y,label:()=>Object.values(panel.sheets)
+          .map(code=>code+" (p. "+sheetPages.get(code)+")").join("  /  ")});
+        y += 13;
+      }
+    }
+  }
+
   start();
   for (const group of groups) {
     ensure(92);
@@ -164,6 +241,11 @@ export function reportPdf({ title, groups, totals }) {
     header();
     dataRow("Total sheets by material",totals,true);
     text("18 mm ply: " + totals[0] + " sheets  |  6 mm ply: " + totals[1] + " sheets",LEFT,y+20,11,true);
+  }
+
+  for (const link of deferred) {
+    ops = link.ops;
+    text(link.label(),link.x,link.top,8.5,true);
   }
 
   const objects = [
