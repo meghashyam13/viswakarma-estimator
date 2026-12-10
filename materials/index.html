@@ -3,17 +3,30 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Material Schedule | Viswakarma Creative Spaces</title>
 <meta name="description" content="Convert a cabinetry quotation to a room-wise plywood and laminate sheet estimate.">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&amp;family=Italiana&amp;display=swap">
+<link rel="stylesheet" href="style.css?v=4">
 </head><body>
-<header class="masthead"><div class="frame mast-content">
-  <a class="brand" href="../"><span class="mark" aria-hidden="true">V</span><span>VISWAKARMA<small>CREATIVE SPACES</small></span></a>
-  <a class="back" href="../">Plan estimator <span aria-hidden="true">↗</span></a>
-</div></header>
-<main class="frame">
+<header class="masthead">
+  <div class="frame mast-content">
+    <a class="brand" href="https://viswakarmacreativespaces.netlify.app/">
+      <img src="viswakarma-logo.webp" alt="Viswakarma Creative Spaces" width="2048" height="1052">
+    </a>
+    <nav class="mast-nav" aria-label="Main navigation">
+      <a class="nav-studio" href="https://viswakarmacreativespaces.netlify.app/">Studio <span aria-hidden="true">↗</span></a>
+      <a class="nav-estimator" href="../">Plan Estimator <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+<main>
   <section class="hero">
-    <div><h1>Material schedule</h1><p>Turn a cabinetry quotation into a room-wise sheet estimate.</p></div>
-    <div class="measure">4′ × 8′ <small>Sheet format</small></div>
+    <div class="frame hero-content">
+      <div><h1>Material <em>schedule</em></h1><p>Turn a cabinetry quotation into a room-wise sheet estimate.</p></div>
+      <div class="measure">4′ × 8′ <small>Sheet format</small></div>
+    </div>
   </section>
+  <div class="frame workspace">
   <section class="card upload-card" aria-labelledby="upload-title">
     <div><h2 id="upload-title">Upload cabinet quotation</h2><p>Use a quotation PDF with cabinet sizes and selectable text. <a class="back" href="../">Working from a floor plan?</a></p></div>
     <label class="primary upload">Choose quotation PDF<input type="file" id="file" accept="application/pdf,.pdf"></label>
@@ -43,6 +56,7 @@
     <div id="results"></div>
     <details class="assumptions"><summary>Calculation assumptions</summary><ul id="assumptions"></ul></details>
   </section>
+  </div>
 </main>
 <script type="module" src="app.mjs?v=3"></script>
 </body></html>
