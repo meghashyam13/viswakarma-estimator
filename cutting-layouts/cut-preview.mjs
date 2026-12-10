@@ -1,6 +1,6 @@
-import { workshopIndex } from "./workshop.mjs?v=8";
-import { STOCK } from "./estimate.mjs?v=8";
-import { describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=8";
+import { workshopIndex } from "./workshop.mjs?v=9";
+import { STOCK, STOCK_SECTIONS } from "./estimate.mjs?v=9";
+import { describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=9";
 
 const NS = "http://www.w3.org/2000/svg";
 function svg(tag, attributes, label) {
@@ -51,9 +51,9 @@ function option(select, text, value) {
   select.append(entry);
 }
 
-export function renderCutPreview(groups, finishes) {
+export function renderCutPreview(groups, finishes, unitGroups=groups) {
   const sets = layoutSets(groups);
-  const byId = new Map(workshopIndex(groups).flatMap(unit => unit.panels.map(panel => [panel.id,panel])));
+  const byId = new Map(workshopIndex(unitGroups,groups).flatMap(unit => unit.panels.map(panel => [panel.id,panel])));
   const category = document.getElementById("cut-set");
   const lamination = document.getElementById("sheet-lamination");
   const sheetSelect = document.getElementById("cut-sheet");
@@ -69,7 +69,8 @@ export function renderCutPreview(groups, finishes) {
     const sheet = describeSheet(set,Number(sheetSelect.value));
     target.replaceChildren(drawing(sheet));
     lamination.textContent = sheetLaminationText(sheet,finishes);
-    details.textContent = sheet.code + " · Sheet " + sheet.number + " of " + sheet.total + " · " + sheet.parts.length +
+    const role = STOCK_SECTIONS.find(([key])=>key===sheet.category)?.[1].replace("18 mm ","") || "backs";
+    details.textContent = sheet.code + " · " + role + " · Sheet " + sheet.number + " of " + sheet.total + " · " + sheet.parts.length +
       " panels · " + sheet.use + "% panel coverage after cutting · " + dimension(100-sheet.use) + "% unused including kerf";
     table.replaceChildren();
     for (const part of sheet.cuttingList) {
@@ -87,7 +88,7 @@ export function renderCutPreview(groups, finishes) {
       const material = sheet.materialIndex === 2 ? "IL" : sheet.materialIndex === 3 ? "OL" : "";
       const face = material ? byId.get(part.panelId).finishes.indexOf(material) : -1;
       const label = face >= 0 ? part.panelId + " · Face " + (face === 0 ? "A" : "B") : part.panelId;
-      for (const value of [part.id,label,part.unit,part.panel,part.size,part.rotated ? "90°" : part.grainLocked ? "Lengthwise" : "0°"]) {
+      for (const value of [part.id,label,part.room + " · " + part.unit,part.panel + (part.approvedHiddenReverse ? " (approved concealed reverse)" : ""),part.size,part.rotated ? "90°" : part.grainLocked ? "Lengthwise" : "0°"]) {
         const cell = document.createElement("td");
         cell.textContent = value;
         row.append(cell);

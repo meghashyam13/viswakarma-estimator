@@ -1,15 +1,15 @@
-import { MATERIALS, OPTIONS, STOCK, TYPES } from "./estimate.mjs?v=8";
-import { CUT_NOTE, describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=8";
+import { MATERIALS, OPTIONS, STOCK, STOCK_SECTIONS, TYPES } from "./estimate.mjs?v=9";
+import { CUT_NOTE, describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=9";
 
-import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=8";
+import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=9";
 
 const PAGE_W = 595, PAGE_H = 842, LEFT = 42, RIGHT = PAGE_W - 42;
 const safe = text => String(text).normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[×]/g,"x").replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/·/g,"-")
   .replace(/[–—]/g,"-").replace(/[^\x20-\x7e]/g,"?").replace(/[\\()]/g,"\\$&");
 
-export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
-  const units = workshopIndex(groups);
+export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakdown=[], pooled=false, finishes=finishNames() }) {
+  const units = workshopIndex(groups,boardGroups);
   const byId = new Map(units.flatMap(unit=>unit.panels.map(panel=>[panel.id,panel])));
   const pages = [], deferred = [], guidePages = new Map(), sheetPages = new Map();
   let ops, y;
@@ -108,6 +108,7 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
     text(sheet.appliedFace === undefined ? "Unshaded area includes offcuts and kerf."
       : "Apply as one full sheet. Drawing is a reference to the ply cut layout.",x,746,7.7);
 
+    if (sheet.parts.some(p=>p.approvedHiddenReverse)) text("* Approved outer finish on concealed reverse.",LEFT,759,8);
     const cols = [startX,89,145,198];
     const perPage = 25;
     for (let offset = 0; offset < sheet.cuttingList.length; offset += perPage) {
@@ -139,7 +140,7 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
       const material = sheet.materialIndex === 2 ? "IL" : sheet.materialIndex === 3 ? "OL" : "";
       const face = material ? byId.get(part.panelId).finishes.indexOf(material) : -1;
       const faceTag = face >= 0 ? " / Face " + (face === 0 ? "A" : "B") : "";
-      text(part.id + "   " + part.panelId + faceTag + "   " + part.panel.split(" · ").at(-1).slice(0,16),startX,lineY,8);
+      text(part.id + "   " + part.panelId + faceTag + "   " + part.panel.split(" · ").at(-1).slice(0,16) + (part.approvedHiddenReverse ? " *" : ""),startX,lineY,8);
       text("At "+dimension(part.x)+", "+dimension(part.y)+" mm from sheet top-left",startX+11,lineY+9,7);
       lineY += 22;
     }
@@ -188,7 +189,7 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
         y += 31;
         for (const [i,side] of panel.sides.entries()) {
           const laminate = panelFinish(panel,i,finishes);
-          y = wrapped("Face "+(i===0 ? "A" : "B")+" - "+side+": "+laminate,LEFT+5,y,100,9);
+          y = wrapped("Face "+(i===0 ? "A" : "B")+" - "+side+": "+laminate+(i===1 && panel.approvedHiddenReverse ? " (approved concealed reverse)" : ""),LEFT+5,y,100,9);
         }
         deferred.push({ops,x:LEFT+5,top:y,label:()=>Object.values(panel.sheets)
           .map(code=>code+" (p. "+sheetPages.get(code)+")").join("  /  ")});
@@ -202,7 +203,7 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
     ensure(92);
     roomLabel(group.name);
     for (const item of group.lines) {
-      if (y + 56 > 786) {
+      if (y + 70 > 786) {
         start();
         roomLabel(group.name + " (continued)");
       }
@@ -211,8 +212,10 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
       const detail = `${item.depth} in deep | ${TYPES[item.type][0]} | ${item.ends} finished ends`;
       dataRow(`${name} / ${size}`,item.counts,false,detail);
     }
-    dataRow("Room subtotal (compatible faces)",group.counts,true);
-    y += 9;
+    dataRow(pooled ? "Room standalone subtotal" : "Room subtotal (compatible faces)",group.counts,true);
+    text("18 mm: "+group.plyBreakdown[0]+" carcass / "+group.plyBreakdown[1]+" shutters and fronts / "+
+      group.plyBreakdown[2]+" internal customisation",LEFT+7,y+13,8.7,true);
+    y += 23;
   }
   ensure(190);
   text("Project totals",LEFT,y+16,14,true);
@@ -220,7 +223,9 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
   header();
   dataRow("Total sheets by material",totals,true);
   text(`18 mm ply: ${totals[0]} sheets     |     6 mm ply: ${totals[1]} sheets`,LEFT,y+20,11,true);
-  y += 39;
+  text("18 mm breakdown: "+(plyBreakdown[0]||0)+" carcass / "+(plyBreakdown[1]||0)+
+    " shutters and fronts / "+(plyBreakdown[2]||0)+" internal customisation",LEFT,y+35,9,true);
+  y += 54;
   for (const note of OPTIONS) {
     const words = note.split(" ");
     let line = "";
@@ -233,7 +238,7 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
     ensure(12); text(line,LEFT,y,8); y += 12;
   }
 
-  const sets = layoutSets(groups);
+  const sets = layoutSets(boardGroups);
   for (const set of sets) {
     set.sheets.forEach((_,index) => drawSheet(describeSheet(set,index)));
   }
@@ -242,10 +247,15 @@ export function reportPdf({ title, groups, totals, finishes=finishNames() }) {
     header();
     dataRow("Total sheets by material",totals,true);
     text("18 mm ply: " + totals[0] + " sheets  |  6 mm ply: " + totals[1] + " sheets",LEFT,y+20,11,true);
-    y += 44;
-    text("Full laminate sheets by finish",LEFT,y,12,true);
+    y += 42;
+    for (const [i,[,name]] of STOCK_SECTIONS.entries()) {
+      text(name + ": " + (plyBreakdown[i] || 0) + " sheets",LEFT,y,10,true);
+      y += 17;
+    }
+    if (pooled) { text("Project totals share compatible offcuts across confirmed rooms.",LEFT,y,9); y += 18; }
+    text("Full laminate sheets by finish",LEFT,y+5,12,true);
     y += 20;
-    for (const item of laminateOrder(groups)) {
+    for (const item of laminateOrder(boardGroups)) {
       if (y > 758) { start("Laminate sheet totals (continued)"); y += 6; }
       y = wrapped(item.type + " / " + item.finish + ": " + item.count + " full sheets",LEFT,y,100,10)+3;
     }

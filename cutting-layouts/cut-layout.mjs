@@ -1,4 +1,4 @@
-import { MATERIALS, STOCK } from "./estimate.mjs?v=8";
+import { MATERIALS, STOCK } from "./estimate.mjs?v=9";
 
 export const CUT_NOTE = "Packing layout only. Check grain, edge trim, usable sheet size and saw cut order before cutting.";
 const MATERIAL_CODES = ["P18","P06","IL","OL"];
@@ -29,7 +29,7 @@ export function describeSheet(set, index) {
   return {
     room: set.room, material: set.material, materialIndex: set.materialIndex, colour: set.colour,
     number: index + 1, code: code(set.roomCode,set.materialIndex,index),
-    faces: source.faces, finishRefs: source.finishRefs, appliedFace: source.appliedFace,
+    category: source.category, faces: source.faces, finishRefs: source.finishRefs, appliedFace: source.appliedFace,
     carrierCode: code(set.roomCode,source.carrier.stock,source.carrier.index),
     laminateCodes: source.laminates?.map(ref => ref ? code(set.roomCode,ref.stock,ref.index) : null),
     total: set.sheets.length, parts, cuttingList: [...cuttingList.values()],

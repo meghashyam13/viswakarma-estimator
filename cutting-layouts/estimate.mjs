@@ -13,6 +13,7 @@ export const TYPES = {
   partition: ["Solid two-sided partition", 12],
   tv: ["TV cabinet", 16],
   fronts: ["Shutters only", 22],
+  internal: ["Internal panels only", 22],
 };
 const wardrobeSplits = ["12","24","36","32 16","40 20","36 36","36 36 12","40 40 16","36 36 36",
   "40 40 40","37.7 37.7 37.7 18.9","36 36 36 36","39 39 39 39","37.3 37.3 37.3 37.3 18.8",
@@ -25,7 +26,8 @@ export const OPTIONS = [
   "Tandem units include three estimated drawer bottoms and backs.",
   "The solid partition has 18 mm faces and outer laminate on both sides.",
   "Whole-sheet lamination comes before cutting. Each plywood sheet has one finish per face.",
-  "Only panels with the same two face assignments share a plywood sheet within a room.",
+  "Only compatible thickness, part category, and approved face finishes share a plywood sheet.",
+  "Carcass, shutters and specified internal parts have separate 18 mm sheet totals.",
   "One full laminate sheet is counted for each plywood face with a laminate finish.",
   "For a face marked bare, confirm if a backing or balancing layer is required before pressing.",
   "Project totals sum room subtotals.",
@@ -255,6 +257,16 @@ export function panelsFor(row) {
       || !Number.isFinite(depth) || depth < 4 || depth > 36
       || ![0, 1, 2].includes(ends)) throw Error("Check dimensions: width 0.5–30 ft, height 0.25–16 ft, depth 4–36 in, ends 0–2.");
   const bom = MATERIALS.map(() => []);
+  if (type === "internal") {
+    const qty = row.qty ?? 1;
+    if (!Number.isInteger(qty) || qty < 1 || qty > 60) throw Error("Enter 1–60 internal panels of this size.");
+    for (let i = 1; i <= qty; i++) {
+      const panel = {w:width*304.8,h:height*304.8,rotate:true,label:"Custom internal panel "+i};
+      bom[0].push(panel);
+      bom[2].push(panel);
+    }
+    return bom;
+  }
   const widths = modules(width, type);
   for (let remaining = height * 12; remaining > EPS; remaining -= 96) {
     cabinet(bom, widths, Math.min(remaining, 96), depth, { type, ends, endSide: row.endSide, upper: remaining < height * 12 });
@@ -309,7 +321,7 @@ function runPacking(parts, mode, retainPlacements) {
     if (retainPlacements) {
       const { x, y, w, h } = best.piece;
       placements[best.index].push({ x, y, width: w-KERF, height: h-KERF,
-        rotated: Math.abs(w-KERF-p.w) > EPS, grainLocked: !p.rotate, panel: p.label, unit: p.unit, panelId: p.panelId, faces: p.faces, finishRefs: p.finishRefs });
+        rotated: Math.abs(w-KERF-p.w) > EPS, grainLocked: !p.rotate, panel: p.label, unit: p.unit, room: p.room, panelId: p.panelId, faces: p.faces, finishRefs: p.finishRefs, approvedHiddenReverse: p.approvedHiddenReverse });
     }
   }
   return retainPlacements ? placements : sheets.length;
@@ -355,7 +367,14 @@ function stockParts(bom, row, unitCode, defaults) {
     return {
       ...piece,
       stock,
+      category: stock === 1 ? "backs" : /Shutter|Drawer front/.test(piece.label) ? "fronts"
+        : /Shelf|Drawer bottom|Drawer back|Custom internal panel/.test(piece.label) ? "internals" : "carcass",
+      rotate: piece.rotate || stock === 1 && /^Upper\b/.test(piece.label) && Boolean(defaults.rotateLoftBacks),
+      hiddenOuter: Boolean(defaults.allowHiddenReverse && row.type === "wardrobe" && /^Upper M\d+ · (Left|Right) side$/.test(piece.label)
+        && faces[0] === "IL" && !faces[1]),
+      outerRef: refs.OL,
       unit: row.name.trim(),
+      room: row.room.trim(),
       panelId: unitCode + "-" + String(++number).padStart(2,"0"),
       faces,
       finishRefs: faces.map(face => face ? refs[face] : null),
@@ -363,19 +382,56 @@ function stockParts(bom, row, unitCode, defaults) {
   }));
 }
 
+export const STOCK_SECTIONS = [["carcass","18 mm carcass"],["fronts","18 mm shutters and fronts"],
+  ["internals","18 mm internal customisation"]];
+
+function packingKey(part) {
+  return JSON.stringify([part.stock,part.category,...part.faces,...part.finishRefs]);
+}
+
+function optimiseConcealedReverses(grouped) {
+  for (const [key, original] of grouped) {
+    if (!original.some(part => part.hiddenOuter)) continue;
+    const current = packSheets(original,true);
+    const smallestFirst = current.slice().sort((a,b) => a.length-b.length);
+    for (const sheet of smallestFirst) {
+      // Empty a board only when every piece on it can move to an already-required board.
+      const candidates = sheet.filter(piece => original.find(p => p.panelId === piece.panelId)?.hiddenOuter);
+      if (candidates.length !== sheet.length) continue;
+      const ids = new Set(candidates.map(piece => piece.panelId));
+      const moved = original.filter(part => ids.has(part.panelId)).map(part => ({
+        ...part, faces:["IL","OL"], finishRefs:[part.finishRefs[0],part.outerRef],
+        hiddenOuter:false, approvedHiddenReverse:true,
+      }));
+      const otherKey = packingKey(moved[0]);
+      const target = grouped.get(otherKey);
+      if (!target || moved.some(part => packingKey(part) !== otherKey)) continue;
+      const remaining = original.filter(part => !ids.has(part.panelId));
+      const shared = [...target,...moved];
+      if (packSheets(remaining) < current.length && packSheets(shared) === packSheets(target)) {
+        grouped.set(key,remaining);
+        grouped.set(otherKey,shared);
+        break;
+      }
+    }
+  }
+}
+
 export function laminatedLayouts(parts) {
   const grouped = new Map();
   const layouts = MATERIALS.map(() => []);
   for (const part of parts) {
-    const key = JSON.stringify([part.stock,...part.faces,...part.finishRefs]);
+    const key = packingKey(part);
     if (!grouped.has(key)) grouped.set(key,[]);
     grouped.get(key).push(part);
   }
+  optimiseConcealedReverses(grouped);
   for (const panels of grouped.values()) {
-    const {stock,faces,finishRefs} = panels[0];
+    if (!panels.length) continue;
+    const {stock,faces,finishRefs,category} = panels[0];
     for (const pieces of packSheets(panels,true)) {
       const carrier = {stock,index:layouts[stock].length};
-      const source = {pieces,faces,finishRefs,carrier,laminates:[null,null]};
+      const source = {pieces,faces,finishRefs,category,carrier,laminates:[null,null]};
       layouts[stock].push(source);
       for (const [face,laminate] of faces.entries()) {
         if (!laminate) continue;
@@ -384,6 +440,7 @@ export function laminatedLayouts(parts) {
         layouts[material].push({
           faces,
           finishRefs,
+          category,
           carrier,
           appliedFace:face,
           pieces: face === 0 ? pieces : pieces.map(piece => ({
@@ -397,6 +454,10 @@ export function laminatedLayouts(parts) {
   return layouts;
 }
 
+function stockSummary(layouts) {
+  return STOCK_SECTIONS.map(([key]) => layouts[0].filter(sheet => sheet.category === key).length);
+}
+
 export function estimate(rows, defaults={}) {
   const rooms = new Map(), errors = [];
   rows.forEach((row, index) => {
@@ -407,22 +468,33 @@ export function estimate(rows, defaults={}) {
       const room = row.room.trim();
       const code = "U" + String(index+1).padStart(2,"0");
       const parts = stockParts(panelsFor(row), row, code, defaults);
-      const counts = laminatedLayouts(parts).map(sheets => sheets.length);
+      const unitLayouts = laminatedLayouts(parts);
+      const counts = unitLayouts.map(sheets => sheets.length);
       const unassigned = room.toLowerCase() === "room to confirm";
       const key = unassigned ? index : room;
       if (!rooms.has(key)) rooms.set(key, { name: unassigned ? room + " · " + row.name.trim() : room,
-        lines: [], parts: [] });
+        lines: [], parts: [], unassigned });
       const group = rooms.get(key);
-      group.lines.push({ ...row, counts, code });
+      group.lines.push({ ...row, counts, code, plyBreakdown:stockSummary(unitLayouts) });
       group.parts.push(...parts);
     } catch (error) {
       errors.push({ index, message: error.message });
     }
   });
-  const groups = [...rooms.values()].map(({name,lines,parts}) => {
+  function packGroup({name,lines,parts}) {
     const layouts = laminatedLayouts(parts);
-    return { name, lines, layouts, counts: layouts.map(sheets => sheets.length) };
-  });
-  const totals = MATERIALS.map((_,i) => groups.reduce((sum, group) => sum + group.counts[i], 0));
-  return { groups, totals, errors };
+    return { name, lines, layouts, counts: layouts.map(sheets => sheets.length),
+      plyBreakdown:stockSummary(layouts) };
+  }
+  const roomsWithParts = [...rooms.values()];
+  const groups = roomsWithParts.map(packGroup);
+  const known = roomsWithParts.filter(room=>!room.unassigned);
+  const pooled = Boolean(defaults.reuseAcrossRooms && known.length > 1);
+  const boardGroups = pooled ? [
+    packGroup({name:"Shared project sheets",lines:known.flatMap(g=>g.lines),parts:known.flatMap(g=>g.parts)}),
+    ...groups.filter((_,i)=>roomsWithParts[i].unassigned),
+  ] : groups;
+  const totals = MATERIALS.map((_,i) => boardGroups.reduce((sum, group) => sum + group.counts[i], 0));
+  const plyBreakdown = STOCK_SECTIONS.map((_,i) => boardGroups.reduce((sum,group)=>sum+group.plyBreakdown[i],0));
+  return { groups, boardGroups, totals, plyBreakdown, pooled, errors };
 }

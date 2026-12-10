@@ -1,9 +1,9 @@
-import { MATERIALS, TYPES, OPTIONS, estimate, quotationRows } from "./estimate.mjs?v=8";
+import { MATERIALS, TYPES, OPTIONS, STOCK_SECTIONS, estimate, quotationRows } from "./estimate.mjs?v=9";
 import { looksLikeFloorPlan, readQuotation } from "./quote.mjs?v=3";
-import { reportPdf } from "./report.mjs?v=8";
-import { renderCutPreview } from "./cut-preview.mjs?v=8";
+import { reportPdf } from "./report.mjs?v=9";
+import { renderCutPreview } from "./cut-preview.mjs?v=9";
 
-import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=8";
+import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=9";
 
 const $ = id => document.getElementById(id);
 const create = (tag,text) => {
@@ -42,7 +42,13 @@ function renderInputs() {
       } else {
         input.maxLength = key === "room" ? 64 : 90;
       }
-      input.value = key === "ends" && row.ends === 1 ? (row.endSide || "Left") : row[key] ?? "";
+      input.value = key === "ends" && row.ends === 1 ? (row.endSide || "Left") : row[key] ?? (key === "qty" ? 1 : "");
+      if (key === "qty") {
+        input.min = "1";
+        input.max = "60";
+        input.step = "1";
+        input.disabled = row.type !== "internal";
+      }
       input.addEventListener("input",() => {
         if (key === "ends" && ["Left","Right"].includes(input.value)) {
           row.ends = 1;
@@ -50,8 +56,10 @@ function renderInputs() {
         } else {
           row[key] = ["type","room","name","innerFinish","outerFinish"].includes(key) ? input.value : Number(input.value);
         }
+        if (key === "type") tr.querySelector("[data-internal-qty]").disabled = row.type !== "internal";
         invalidate();
       });
+      if (key === "qty") input.dataset.internalQty = "";
       td.append(input);
       tr.append(td);
     };
@@ -64,6 +72,7 @@ function renderInputs() {
     field("ends","finished ends",[[0,"None"],["Left","Left only"],["Right","Right only"],[2,"Both"]]);
     field("innerFinish","inner finish override");
     field("outerFinish","outer finish override");
+    field("qty","internal panel quantity");
     const actions = create("td");
     const remove = create("button","×");
     remove.type = "button";
@@ -91,6 +100,8 @@ function renderReport(result) {
     stat.append(create("strong",count),create("span",MATERIALS[i] + " sheets"));
     $("summary").append(stat);
   });
+  $("ply-breakdown").textContent = STOCK_SECTIONS.map(([,name],i) => name+" · "+result.plyBreakdown[i]).join("  |  ");
+  $("pool-note").hidden = !result.pooled;
   $("results").replaceChildren();
   for (const group of result.groups) {
     const section = create("section");
@@ -98,7 +109,7 @@ function renderReport(result) {
     section.append(create("h3",group.name));
     const wrap = create("div"), table = create("table"), header = create("tr"), body = create("tbody");
     wrap.className = "table-wrap";
-    ["Unit", "Quoted size", ...MATERIALS].forEach(name => header.append(create("th",name)));
+    ["Unit", "Quoted size", ...STOCK_SECTIONS.map(([,name])=>name), ...MATERIALS.slice(1)].forEach(name => header.append(create("th",name)));
     const head = create("thead");
     head.append(header);
     table.append(head,body);
@@ -109,15 +120,15 @@ function renderReport(result) {
       body.append(tr);
     };
     for (const item of group.lines) addRow([
-      item.name, `${item.width}′ × ${item.height}′`, ...item.counts,
+      item.name, `${item.width}′ × ${item.height}′`, ...item.plyBreakdown, ...item.counts.slice(1),
     ]);
-    addRow(["Room subtotal","",...group.counts],true);
+    addRow([result.pooled ? "Room standalone subtotal" : "Room subtotal","",...group.plyBreakdown,...group.counts.slice(1)],true);
     wrap.append(table);
     section.append(wrap);
     $("results").append(section);
   }
-  renderWorkshop(result.groups);
-  renderCutPreview(result.groups,selectedFinishes());
+  renderWorkshop(result.groups,result.boardGroups);
+  renderCutPreview(result.boardGroups,selectedFinishes(),result.groups);
   $("output").hidden = false;
   $("output").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -126,17 +137,17 @@ function selectedFinishes() {
   return finishNames($("inner-finish").value,$("outer-finish").value);
 }
 
-function renderWorkshop(groups) {
+function renderWorkshop(groups,boardGroups) {
   const names = selectedFinishes();
   $("finish-legend").textContent = names.inner + " | " + names.outer +
     ". Enter the approved finish references above before production.";
   const order = $("laminate-order");
   order.replaceChildren();
-  for (const item of laminateOrder(groups)) {
+  for (const item of laminateOrder(boardGroups)) {
     order.append(create("li",item.type+" · "+item.finish+" · "+item.count+" full sheets"));
   }
   $("workshop-units").replaceChildren();
-  for (const unit of workshopIndex(groups)) {
+  for (const unit of workshopIndex(groups,boardGroups)) {
     const detail = create("details");
     detail.className = "workshop-unit";
     detail.append(create("summary",unit.code + " · " + unit.room + " · " + unit.name),create("p",unit.instruction));
@@ -150,7 +161,7 @@ function renderWorkshop(groups) {
     for (const panel of unit.panels) {
       const tr = create("tr");
       const faces = panel.sides.map((side,i) => side + " · " +
-        panelFinish(panel,i,names));
+        panelFinish(panel,i,names) + (i === 1 && panel.approvedHiddenReverse ? " (approved concealed reverse)" : ""));
       for (const cell of [panel.id + " · " + panel.panel,...faces,Object.values(panel.sheets).join(" / ")]) {
         tr.append(create("td",cell));
       }
@@ -256,7 +267,12 @@ $("add").onclick = () => {
 $("calculate").onclick = () => {
   invalidate();
   if (!state.rows.length) return;
-  const result = estimate(state.rows, {inner:$("inner-finish").value,outer:$("outer-finish").value});
+  const result = estimate(state.rows, {
+    inner:$("inner-finish").value, outer:$("outer-finish").value,
+    rotateLoftBacks:$("rotate-loft-backs").checked,
+    allowHiddenReverse:$("hidden-reverse").checked,
+    reuseAcrossRooms:$("reuse-across-rooms").checked,
+  });
   if (result.errors.length) {
     for (const {index} of result.errors) $("units").children[index].classList.add("invalid");
     const error = result.errors[0];
@@ -280,7 +296,7 @@ $("download").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url),1000);
 };
 
-for (const field of ["inner-finish","outer-finish"]) $(field).addEventListener("change",() => {
+for (const field of ["inner-finish","outer-finish","rotate-loft-backs","hidden-reverse","reuse-across-rooms"]) $(field).addEventListener("change",() => {
   if (state.result) invalidate();
 });
 for (const step of WORKSHOP_STEPS) $("workshop-steps").append(create("li",step));

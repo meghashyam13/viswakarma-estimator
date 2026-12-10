@@ -1,4 +1,4 @@
-import { describeSheet, layoutSets } from "./cut-layout.mjs?v=8";
+import { describeSheet, layoutSets } from "./cut-layout.mjs?v=9";
 
 export const WORKSHOP_STEPS = [
   "Use the unit code in this index. M1, M2 and M3 run left to right when facing the cabinet. Main and Upper are separate assemblies.",
@@ -26,6 +26,7 @@ function orientation(panel, partition) {
 }
 
 const UNIT_STEPS = {
+  internal:"Sort these separately specified internal panels by unit and panel ID. Confirm their orientation and fixing points against the cabinet drawing.",
   fronts:"Sort the shutters by module and dry-fit their handing and swing. Confirm hinge positions before drilling.",
   sink:"Keep the plumbing opening clear. Confirm sink clearance and cabinet support before fitting shutters.",
   profile:"Assemble and square the carcass first. Fit the separately specified profile and glass front after checking its clearances.",
@@ -35,12 +36,12 @@ const UNIT_STEPS = {
   loft:"Dry-fit the box and check its fixing and opening clearances before fitting the loft shutters.",
 };
 
-export function workshopIndex(groups) {
+export function workshopIndex(groups, boardGroups=groups) {
   const pieces = new Map();
-  for (const set of layoutSets(groups)) set.sheets.forEach((_,index) => {
+  for (const set of layoutSets(boardGroups)) set.sheets.forEach((_,index) => {
     const sheet = describeSheet(set,index);
     for (const part of sheet.parts) {
-      if (!pieces.has(part.panelId)) pieces.set(part.panelId, { panel:part.panel, refs:{}, finishes:part.faces, finishRefs:part.finishRefs });
+      if (!pieces.has(part.panelId)) pieces.set(part.panelId, { panel:part.panel, refs:{}, finishes:part.faces, finishRefs:part.finishRefs, approvedHiddenReverse:part.approvedHiddenReverse });
       const entry = pieces.get(part.panelId);
       entry.refs[set.materialIndex] = sheet.code;
     }
@@ -53,7 +54,7 @@ export function workshopIndex(groups) {
       panels:panels.map(([id,part]) => {
         const partition = line.type === "partition";
         const sides = orientation(part.panel,partition);
-        return { id, panel:part.panel, sheets:part.refs, sides, finishes:part.finishes, finishRefs:part.finishRefs };
+        return { id, panel:part.panel, sheets:part.refs, sides, finishes:part.finishes, finishRefs:part.finishRefs, approvedHiddenReverse:part.approvedHiddenReverse };
       }).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true})),
     };
   }));

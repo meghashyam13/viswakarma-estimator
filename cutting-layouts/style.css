@@ -331,3 +331,8 @@ summary { cursor: pointer; font-size: 13px; font-weight: 700; }
 .sheet-lamination { padding: 8px 11px; margin-bottom: 10px; background: var(--tint); font-weight: 700; }
 
 .units td:nth-child(8), .units td:nth-child(9) { min-width: 150px; }
+
+.workshop-options { padding: 10px 12px; margin-block: 12px; border: 1px solid var(--line); }
+.workshop-options label { display: block; margin-top: 7px; font-size: 14px; }
+.workshop-options input { margin-right: 7px; }
+#pool-note { margin-bottom: 9px; }
