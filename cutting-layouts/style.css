@@ -245,8 +245,21 @@ summary { cursor: pointer; font-size: 13px; font-weight: 700; }
   background: var(--tint);
 }
 
-.stat strong { display: block; margin-bottom: 4px; font: 36px/1.05 var(--display); }
-.stat span { color: var(--muted); font-size: 12px; font-weight: 700; }
+.stat strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink);
+  font: 700 clamp(2.25rem, 4vw, 3rem)/1.1 Arial, system-ui, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+}
+.stat span {
+  display: block;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
 .group { margin: 22px 0; }
 .group h3 { margin-bottom: 5px; }
 .group table { min-width: 575px; }
