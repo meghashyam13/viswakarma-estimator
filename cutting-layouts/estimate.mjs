@@ -184,11 +184,34 @@ export function quotationRows(lines) {
   return rows;
 }
 
+const mainDoorsFor = inches => Math.ceil(inches / 20 - EPS);
+
+export function wardrobeBoxes(width) {
+  if (!Number.isFinite(width) || width < 1 || width > wardrobeSplits.length) return null;
+  const lower = Math.floor(width), upper = Math.ceil(width);
+  const a = wardrobeSplits[lower-1], b = wardrobeSplits[upper-1];
+  if (lower === upper) return [...a];
+  const fraction = width-lower;
+  if (a.length === b.length && a.every((inches,i)=>mainDoorsFor(inches) === mainDoorsFor(b[i]))) {
+    return a.map((inches,i)=>inches+(b[i]-inches)*fraction);
+  }
+  const scaled = a.map(inches=>inches*width/lower);
+  return scaled.every((inches,i)=>mainDoorsFor(inches) <= mainDoorsFor(a[i]))
+    ? scaled : b.map(inches=>inches*width/upper);
+}
+
+export function wardrobePattern(width) {
+  const boxes = wardrobeBoxes(width);
+  return boxes && { boxes, doors:boxes.reduce((sum,inches)=>sum+mainDoorsFor(inches),0) };
+}
+
 function modules(width, type) {
   const inches = width * 12;
-  if (["wardrobe","tv"].includes(type) && Number.isInteger(width) && wardrobeSplits[width - 1]) {
-    return wardrobeSplits[width - 1];
+  if (type === "wardrobe") {
+    const reference = wardrobeBoxes(width);
+    if (reference) return reference;
   }
+  if (type === "tv" && Number.isInteger(width) && wardrobeSplits[width - 1]) return wardrobeSplits[width-1];
   const limit = type === "partition" ? 36 : type === "profile" ? 24 : 40;
   const count = Math.ceil(inches / limit);
   return Array(count).fill(inches / count);
@@ -234,7 +257,7 @@ function cabinet(bom, widths, height, depth, config) {
       }
     }
     if (type === "profile") continue;
-    const doors = drawers || upper || type === "loft" ? 1 : Math.ceil(width / 20);
+    const doors = drawers || upper || type === "loft" ? 1 : mainDoorsFor(width);
     const faceW = (w - 2 * (doors + 1)) / doors;
     const faceH = drawers ? (h - 2 * (drawers + 1)) / drawers : h - 4;
     for (let i = 0; i < (drawers || doors); i++) {

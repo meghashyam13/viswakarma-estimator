@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&amp;family=Italiana&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head><body>
 <header class="masthead">
   <div class="frame mast-content">
@@ -61,6 +61,17 @@
     </table></div>
     <div class="editor-actions"><button class="primary" type="button" id="calculate" disabled>Calculate sheets</button><p id="validation" role="alert"></p></div>
   </section>
+  <details class="card reference-card" id="wardrobe-reference">
+    <summary>Wardrobe reference table · 1′–20′</summary>
+    <p>22″ finished depth. The 9′ reference uses an 8′ main box and a 1′ loft. Main doors follow the 20″ maximum. Loft fronts are listed separately.</p>
+    <div class="cut-selectors">
+      <label>Reference height <select id="reference-height"><option value="8">8′</option><option value="9">9′ · Includes loft</option></select></label>
+      <label>Exposed ends <select id="reference-ends"><option value="2">Both exposed</option><option value="0">Both against walls</option><option value="Left">Left end exposed</option><option value="Right">Right end exposed</option></select></label>
+      <label>View <select id="reference-view"><option value="sheets">Full sheet quantities</option><option value="area">Net area (sq ft)</option></select></label>
+    </div>
+    <p id="reference-status" role="status"></p>
+    <div class="table-wrap"><table class="reference-table" id="wardrobe-reference-table"></table></div>
+  </details>
   <section id="output" class="card output" aria-labelledby="output-title" hidden>
     <div class="section-head"><div><h2 id="output-title">Room-wise sheet estimate</h2><p>Laminate whole plywood sheets before cutting. Carcass, shutters and internal customisation are counted separately.</p></div>
     <button type="button" class="primary" id="download">Download drawing PDF</button></div>
@@ -68,6 +79,11 @@
     <p id="ply-breakdown" class="sheet-lamination"></p>
     <p id="pool-note" hidden>Room figures are standalone. Project totals reuse compatible space across confirmed rooms.</p>
     <div id="results"></div>
+    <section class="cut-layouts" id="nearby-check-section" hidden>
+      <h3>Nearby wardrobe checks</h3>
+      <p>Available for 8′ or 9′ wardrobes between 1′ and 20′ wide. The cutting layout determines purchase quantities.</p>
+      <div id="nearby-wardrobes"></div>
+    </section>
     <section class="cut-layouts" aria-labelledby="workshop-title">
       <h3 id="workshop-title">Workshop index and assembly</h3>
       <p id="finish-legend"></p><h4>Full laminate sheets by finish</h4><ul id="laminate-order"></ul>
@@ -105,5 +121,5 @@
   </section>
   </div>
 </main>
-<script type="module" src="app.mjs?v=9"></script>
+<script type="module" src="app.mjs?v=10"></script>
 </body></html>

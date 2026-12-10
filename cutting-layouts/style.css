@@ -336,3 +336,10 @@ summary { cursor: pointer; font-size: 13px; font-weight: 700; }
 .workshop-options label { display: block; margin-top: 7px; font-size: 14px; }
 .workshop-options input { margin-right: 7px; }
 #pool-note { margin-bottom: 9px; }
+
+.reference-card > summary { font-weight: 700; font-size: 16px; }
+.reference-card > p, #nearby-check-section > p { margin: 8px 0; }
+.reference-table { min-width: 710px; }
+.reference-table td:nth-child(2) { white-space: nowrap; }
+.reference-current { background: var(--tint); font-weight: 700; }
+#reference-status { margin-bottom: 9px; font-size: 14px; }

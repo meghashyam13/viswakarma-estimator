@@ -1,9 +1,11 @@
-import { MATERIALS, TYPES, OPTIONS, STOCK_SECTIONS, estimate, quotationRows } from "./estimate.mjs?v=9";
+import { MATERIALS, TYPES, OPTIONS, STOCK_SECTIONS, estimate, quotationRows } from "./estimate.mjs?v=10";
 import { looksLikeFloorPlan, readQuotation } from "./quote.mjs?v=3";
 import { reportPdf } from "./report.mjs?v=9";
 import { renderCutPreview } from "./cut-preview.mjs?v=9";
 
 import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=9";
+
+import { renderNearbyChecks, setupReferenceTable } from "./reference-preview.mjs?v=10";
 
 const $ = id => document.getElementById(id);
 const create = (tag,text) => {
@@ -127,6 +129,7 @@ function renderReport(result) {
     section.append(wrap);
     $("results").append(section);
   }
+  renderNearbyChecks(result.groups,readEstimateOptions());
   renderWorkshop(result.groups,result.boardGroups);
   renderCutPreview(result.boardGroups,selectedFinishes(),result.groups);
   $("output").hidden = false;
@@ -264,15 +267,20 @@ $("add").onclick = () => {
   $("units").lastElementChild.querySelector("input").focus();
 };
 
-$("calculate").onclick = () => {
-  invalidate();
-  if (!state.rows.length) return;
-  const result = estimate(state.rows, {
+function readEstimateOptions() {
+  return {
     inner:$("inner-finish").value, outer:$("outer-finish").value,
     rotateLoftBacks:$("rotate-loft-backs").checked,
     allowHiddenReverse:$("hidden-reverse").checked,
     reuseAcrossRooms:$("reuse-across-rooms").checked,
-  });
+  };
+}
+setupReferenceTable(readEstimateOptions);
+
+$("calculate").onclick = () => {
+  invalidate();
+  if (!state.rows.length) return;
+  const result = estimate(state.rows,readEstimateOptions());
   if (result.errors.length) {
     for (const {index} of result.errors) $("units").children[index].classList.add("invalid");
     const error = result.errors[0];
