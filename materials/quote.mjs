@@ -2,6 +2,19 @@ import { quotationRows } from "./estimate.mjs?v=2";
 
 const PDF_BUILD = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build";
 
+export function looksLikeFloorPlan(lines) {
+  const text = lines.join("\n");
+  // Pricing headings take precedence for quotations with an attached plan.
+  if (/\b(?:quotation|bill of quantities|price per unit|grand total|subtotal)\b|₹/i.test(text)) return false;
+  if (/^\s*(?:(?:ground|first|second|typical|proposed)\s+)?floor\s+plan\b/im.test(text)) return true;
+  const planLabels = [
+    /^\s*(?:UP|DN|DOWN)\s*$/im,
+    /^\s*(?:MAIN\s+)?GATE\b/im,
+    /\b(?:GODOWN|SETBACK|STAIRCASE|PLOT BOUNDARY)\b/i,
+  ];
+  return planLabels.filter(label => label.test(text)).length >= 2;
+}
+
 export function textLines(content) {
   const lines = [];
   for (const item of content.items) {

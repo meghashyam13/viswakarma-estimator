@@ -15,9 +15,10 @@
     <div class="measure">4′ × 8′ <small>Sheet format</small></div>
   </section>
   <section class="card upload-card" aria-labelledby="upload-title">
-    <div><h2 id="upload-title">Upload quotation</h2><p>Use a PDF with selectable text. Your quotation stays in your browser.</p></div>
-    <label class="primary upload">Choose PDF<input type="file" id="file" accept="application/pdf,.pdf"></label>
+    <div><h2 id="upload-title">Upload cabinet quotation</h2><p>Use a quotation PDF with cabinet sizes and selectable text. <a class="back" href="../">Working from a floor plan?</a></p></div>
+    <label class="primary upload">Choose quotation PDF<input type="file" id="file" accept="application/pdf,.pdf"></label>
     <p id="status" class="status" role="status" aria-live="polite"></p>
+    <p id="plan-help" hidden><a class="back" href="../">Open Plan Estimator ↗</a></p>
     <details id="source"><summary>View or paste quotation text</summary>
       <label for="source-text">Review the extracted text or paste the cabinet rows below.</label>
       <textarea id="source-text" rows="5" spellcheck="false" placeholder="Example: 1. Master Bedroom Wardrobe 7 × 9 ft"></textarea>
@@ -43,5 +44,5 @@
     <details class="assumptions"><summary>Calculation assumptions</summary><ul id="assumptions"></ul></details>
   </section>
 </main>
-<script type="module" src="app.mjs?v=2"></script>
+<script type="module" src="app.mjs?v=3"></script>
 </body></html>

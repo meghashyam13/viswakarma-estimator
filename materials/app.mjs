@@ -1,5 +1,5 @@
 import { MATERIALS, TYPES, OPTIONS, estimate, quotationRows } from "./estimate.mjs?v=2";
-import { readQuotation } from "./quote.mjs?v=2";
+import { looksLikeFloorPlan, readQuotation } from "./quote.mjs?v=3";
 import { reportPdf } from "./report.mjs";
 
 const $ = id => document.getElementById(id);
@@ -117,6 +117,7 @@ function showImportedRows(rows, sourceDescription) {
   const gaps = numbered.some((row,i) => i && row.ref > numbered[i-1].ref + 1);
   const unassigned = rows.some(r => r.room === "Room to confirm");
   state.rows = rows;
+  $("plan-help").hidden = true;
   invalidate();
   status.classList.toggle("warning", Boolean(missing || gaps || unassigned));
   status.textContent = [
@@ -129,10 +130,19 @@ function showImportedRows(rows, sourceDescription) {
   renderInputs();
 }
 
+function showPlanHelpIfNeeded(lines) {
+  $("plan-help").hidden = !looksLikeFloorPlan(lines);
+  if ($("plan-help").hidden) return false;
+  $("status").classList.add("warning");
+  $("status").textContent = "This looks like a floor plan. Use the Plan Estimator for drawing measurements, or upload a cabinet quotation here.";
+  return true;
+}
+
 $("file").addEventListener("change",async event => {
   const file = event.target.files[0];
   if (!file || state.busy) return;
   const status = $("status");
+  $("plan-help").hidden = true;
   $("source").open = false;
   $("source-text").value = "";
   status.classList.remove("warning");
@@ -149,6 +159,7 @@ $("file").addEventListener("change",async event => {
   try {
     const { rows, lines, pageCount } = await readQuotation(file);
     $("source-text").value = lines.join("\n");
+    if (showPlanHelpIfNeeded(lines)) return;
     if (!rows.length) {
       $("source").open = true;
       throw Error(lines.length ? "The PDF text was read, but no cabinet rows were identified. Edit the text below and choose Import text."
@@ -170,7 +181,9 @@ $("file").addEventListener("change",async event => {
 });
 
 $("import-text").onclick = () => {
-  const rows = quotationRows($("source-text").value.split(/\r?\n/));
+  const lines = $("source-text").value.split(/\r?\n/);
+  if (showPlanHelpIfNeeded(lines)) return;
+  const rows = quotationRows(lines);
   if (!rows.length) {
     $("status").classList.add("warning");
     $("status").textContent = "No cabinet rows found in the pasted text. Use one cabinet per line, with its width and height where available.";

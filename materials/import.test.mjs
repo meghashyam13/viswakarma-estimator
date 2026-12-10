@@ -1,7 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { estimate, quotationRows } from "./estimate.mjs";
-import { textLines } from "./quote.mjs";
+import { looksLikeFloorPlan, textLines } from "./quote.mjs";
+
+test("routes floor plan labels separately from cabinet quotations", () => {
+  const labels = ["22'-6\"", "21' X 47'3\" GODOWN", "30'", "UP", "GATE"];
+  assert.equal(looksLikeFloorPlan(labels), true);
+  assert.equal(looksLikeFloorPlan(["FIRST FLOOR PLAN", "WARDROBE 7 x 9 ft"]), true);
+  assert.equal(looksLikeFloorPlan(["Interior quotation", ...labels, "1 GODOWN STORAGE 8 x 6 ft"]), false);
+  assert.equal(looksLikeFloorPlan(["1 GODOWN STORAGE 8 x 6 ft"]), false);
+});
 
 test("identifies quotation rows with and without a serial number or shared feet suffix", () => {
   const rows = quotationRows([
