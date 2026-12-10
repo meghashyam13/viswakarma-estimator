@@ -48,21 +48,131 @@ export function classify(name, notes = "") {
   return { room, type, depth: TYPES[type][1], ends: 2 };
 }
 
-const sizePattern = /(\d+(?:\.\d+)?)\s*(?:'|′|ft\.?)?\s*(?:\*|×|[xX])\s*(\d+(?:\.\d+)?)\s*(?:'|′|ft\.?)/i;
+const number = "\\d+(?:\\.\\d+)?";
+const foot = "(?:'|′|ft\\.?|feet|foot)";
+const inch = '(?:"|″|in\\.?|inches|inch)';
+const unit = "(?:" + foot + "|" + inch + "|mm|cm|m)";
+const measurement = "(?:" + number + "\\s*" + foot + "\\s*[- ]?\\s*" +
+  number + "\\s*" + inch + "|" + number + "(?:\\s*" + unit + ")?)";
+const times = "\\s*[*×xX]\\s*";
+const sizePattern = new RegExp("(?<![\\w.])(" + measurement + ")" + times +
+  "(" + measurement + ")(?:" + times + "(" + measurement + "))?(?![\\w.])", "i");
+const valuePattern = new RegExp("^(" + number + ")\\s*(" + unit + ")?$", "i");
+const mixedPattern = new RegExp("^(" + number + ")\\s*" + foot +
+  "\\s*[- ]?\\s*(" + number + ")\\s*" + inch + "$", "i");
+const namedMeasure = (label) => new RegExp("\\b(?:" + label + ")\\s*[:=]\\s*(" + measurement + ")", "i");
+const labelledWidth = namedMeasure("width|w"), labelledHeight = namedMeasure("height|h");
+const labelledDepth = namedMeasure("depth|d");
+const cabinetWord = /\b(?:wardrobes?|cabinets?|lofts?|storage|shutters?|partitions?|vanity|crockery|sideboard|console|pull[ -]?out|tand[eo]m|sink|(?:tv|wall|base|shoe|dressing|display|pooja)\s+unit|study table|window seat(?:ing)?)\b/i;
+const summaryLine = /^(?:grand total|sub[\s-]?total|total\b|gst\b|tax\b|discount\b|round off|quotation|notes?\b|terms?\b)/i;
+const columnHeading = /^(?:s(?:l|r)?\.?\s*no\b|price\b|rate\b|amount\b|quantity\b|unit price\b|description\b)/i;
+const specification = /^(?:K\.?\s*Box|Box|F\.?\s*Profile|Finish|Hardware|Material)\b/i;
+const roomHeading = /^(?:room\s*:\s*)?(master\s*bedroom|children['’]?\s*s\s*bedroom|kids['’]?\s*bedroom|guest\s*bedroom|bedroom(?:\s*\d+)?|mbr|cbr|gbr|kitchen|living(?:\s+room)?|dining(?:\s+room)?|hall|utility)\s*:?$/i;
+
+function measureInFeet(text, defaultUnit = "ft") {
+  const mixed = mixedPattern.exec(text.trim());
+  if (mixed) return Number(mixed[1]) + Number(mixed[2]) / 12;
+  const match = valuePattern.exec(text.trim());
+  if (!match) return null;
+  const suffix = (match[2] || defaultUnit).toLowerCase().replace(/\.$/, "");
+  const factor = {mm:304.8, cm:30.48, m:.3048}[suffix] || (/^["″]|^in/.test(suffix) ? 12 : 1);
+  return Math.round(Number(match[1]) / factor * 1e6) / 1e6;
+}
+
+function pairValues(parts) {
+  const explicit = parts.map(text => valuePattern.exec(text.trim())?.[2]).filter(Boolean);
+  const sharedUnit = explicit.at(-1) || "ft";
+  const values = parts.map(text => measureInFeet(text, sharedUnit));
+  return values.every(value => value > 0) ? values : [];
+}
+
+function unitName(text) {
+  const line = text.split(/\s+(?:(?:Rs\.?|INR)\s*|₹)[\d,]/i)[0];
+  return line.replace(/\s+\d+(?:\.\d+)?\s*(?:sq\.?\s*ft\.?|sft|sqft|sf|pcs?|nos?)\b.*$/i, "")
+    .replace(/[\s:;|–—-]+$/, "").trim();
+}
 
 export function quotationRows(lines) {
   const rows = [];
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].replace(/\s+/g, " ").trim();
-    const entry = /^(\d+)\s*[.)]?\s+(.+)$/.exec(line);
-    const size = sizePattern.exec(line);
-    if (!entry || !size || size.index <= entry[1].length) continue;
-    const name = line.slice(entry.index + entry[0].length - entry[2].length, size.index).trim();
-    const width = Number(size[1]), height = Number(size[2]);
-    if (!name || !width || !height) continue;
-    const following = (lines[i + 1] || "").trim();
-    const notes = /^(?:K\.?\s*Box|Box|F\.?\s*Profile)\b/i.test(following) ? following : "";
-    rows.push({ ref: Number(entry[1]), name, width, height, ...classify(name, notes) });
+  let currentRoom = "", row = null, columns = null;
+  const addSize = (target, dimensions) => {
+    const [width, height, depth] = dimensions;
+    if (width && height) {
+      target.width = width;
+      target.height = height;
+    }
+    if (depth) target.depth = Math.round(depth * 12000) / 1000;
+  };
+  for (const raw of lines) {
+    const cells = raw.trim().split(/\t+|\s{3,}/).map(cell => cell.trim());
+    const line = raw.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+    if (!line) continue;
+    if (summaryLine.test(line)) {
+      row = null;
+      continue;
+    }
+    const heading = roomHeading.exec(line);
+    if (heading) {
+      currentRoom = classify(heading[1]).room;
+      if (currentRoom === "Room to confirm") currentRoom = heading[1];
+      row = null;
+      continue;
+    }
+    const indexFor = (re) => cells.findIndex(cell => re.test(cell));
+    const widthCol = indexFor(/^width\b|^w\s*(?:\(|$)/i);
+    const heightCol = indexFor(/^height\b|^h\s*(?:\(|$)/i);
+    const nameCol = indexFor(/^(?:item|description|particulars|unit)(?:\b|\/)/i);
+    if (widthCol >= 0 && heightCol >= 0 && nameCol >= 0) {
+      const depthCol = indexFor(/^depth\b|^d\s*(?:\(|$)/i);
+      const headerUnit = i => /(?:\(|\[\s*)(mm|cm|m|in|ft)(?:\)|\])/i.exec(cells[i] || "")?.[1] || "ft";
+      columns = { nameCol, widthCol, heightCol, depthCol, widthUnit: headerUnit(widthCol),
+        heightUnit: headerUnit(heightCol), depthUnit: headerUnit(depthCol) };
+      row = null;
+      continue;
+    }
+    if (nameCol >= 0 && cells.some(cell => /^(?:amount|rate|price|qty|quantity|area)\b/i.test(cell))) continue;
+    if (columnHeading.test(line)) continue;
+    const fullSize = sizePattern.exec(line);
+    if (row && !row.width && fullSize &&
+        /^(?:size|dimensions?|measurements?)?\s*[:=-]?\s*$/i.test(line.slice(0, fullSize.index))) {
+      addSize(row, pairValues(fullSize.slice(1, 4).filter(Boolean)));
+      continue;
+    }
+    if (row && specification.test(line) && (/\b(?:box|profile)\b/i.test(line))) {
+      const inferred = classify(row.name, line);
+      if (inferred.room !== "Room to confirm") row.room = inferred.room;
+      if (inferred.type !== row.type && /\bprofile\b/i.test(line)) {
+        if (row.depth === TYPES[row.type][1]) row.depth = inferred.depth;
+        row.type = inferred.type;
+      }
+      continue;
+    }
+    const entry = /^(\d+)(?:[.)]\s*|\s+)(?=[A-Za-z(])(.+)$/.exec(line);
+    const body = entry?.[2] || line;
+    const size = sizePattern.exec(body);
+    const labels = [labelledWidth.exec(body), labelledHeight.exec(body), labelledDepth.exec(body)];
+    const hasLabels = labels[0] && labels[1];
+    const nameEnd = size?.index ?? (hasLabels ? Math.min(labels[0].index, labels[1].index) : undefined);
+    const structured = columns && cells.length > Math.max(columns.widthCol, columns.heightCol);
+    const numberedColumns = entry && /^\d+[.)]?$/.test(cells[0]) && cells[1];
+    const nameSource = structured ? cells[columns.nameCol] : numberedColumns ? cells[1] : body.slice(0, nameEnd);
+    const name = unitName(nameSource.slice(0, sizePattern.exec(nameSource)?.index));
+    if (!/^[A-Za-z(]/.test(name) || !(cabinetWord.test(name) ||
+        entry && (size || columns || hasLabels))) {
+      row = null;
+      continue;
+    }
+    const inferred = classify(name, line);
+    row = { ref: entry ? Number(entry[1]) : null, name, width: null, height: null, ...inferred };
+    if (row.room === "Room to confirm" && currentRoom) row.room = currentRoom;
+    if (size) addSize(row, pairValues(size.slice(1, 4).filter(Boolean)));
+    else if (hasLabels) addSize(row, labels.map(label => label ? measureInFeet(label[1]) : null));
+    else if (structured) {
+      addSize(row, [measureInFeet(cells[columns.widthCol], columns.widthUnit),
+        measureInFeet(cells[columns.heightCol], columns.heightUnit),
+        measureInFeet(cells[columns.depthCol] || "", columns.depthUnit)]);
+    }
+    rows.push(row);
   }
   return rows;
 }
@@ -204,6 +314,7 @@ export function estimate(rows) {
     try {
       if (!row.name.trim()) throw Error("Enter the unit name.");
       if (!row.room.trim()) throw Error("Enter the room name.");
+      if (!row.width || !row.height) throw Error("Enter both the width and height in feet.");
       const bom = panelsFor(row);
       const counts = count(bom);
       const room = row.room.trim();

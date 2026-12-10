@@ -50,7 +50,8 @@ th,td{padding:8px;border-bottom:1px solid var(--edge)}
 #validation,.warning{color:#8a3f20}
 .status:empty{display:none}
 .status{font-size:13px}
-pre{max-height:235px;overflow:auto;font-size:12px;white-space:pre-wrap}
+#source label{display:block;margin:8px 0 4px;color:var(--muted);font-size:13px}
+#source-text{display:block;width:100%;font:13px/1.5 ui-monospace,monospace;padding:8px;border:1px solid #c8cec1;border-radius:6px;background:#fff;color:var(--ink);margin:0 0 8px}
 summary{cursor:pointer;font-weight:650}
 .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:18px 0}
 .stat{background:var(--tint);border:1px solid var(--edge);border-radius:9px;padding:12px}

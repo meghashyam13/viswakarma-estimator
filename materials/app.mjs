@@ -1,5 +1,5 @@
-import { MATERIALS, TYPES, OPTIONS, estimate } from "./estimate.mjs";
-import { readQuotation } from "./quote.mjs";
+import { MATERIALS, TYPES, OPTIONS, estimate, quotationRows } from "./estimate.mjs?v=2";
+import { readQuotation } from "./quote.mjs?v=2";
 import { reportPdf } from "./report.mjs";
 
 const $ = id => document.getElementById(id);
@@ -39,7 +39,7 @@ function renderInputs() {
       } else {
         input.maxLength = key === "room" ? 64 : 90;
       }
-      input.value = row[key];
+      input.value = row[key] ?? "";
       input.addEventListener("input",() => {
         row[key] = ["type","room","name"].includes(key) ? input.value : Number(input.value);
         invalidate();
@@ -110,12 +110,31 @@ function renderReport(result) {
   $("output").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
+function showImportedRows(rows, sourceDescription) {
+  const status = $("status");
+  const missing = rows.filter(r => !r.width || !r.height).length;
+  const numbered = rows.filter(r => r.ref !== null);
+  const gaps = numbered.some((row,i) => i && row.ref > numbered[i-1].ref + 1);
+  const unassigned = rows.some(r => r.room === "Room to confirm");
+  state.rows = rows;
+  invalidate();
+  status.classList.toggle("warning", Boolean(missing || gaps || unassigned));
+  status.textContent = [
+    "Imported " + rows.length + " " + (rows.length === 1 ? "unit" : "units") + sourceDescription + ".",
+    missing ? "Enter the missing width and height for " + missing + " " + (missing === 1 ? "unit." : "units.") : "",
+    gaps ? "Check item numbering for missed rows." : "",
+    unassigned ? "Some rooms need confirmation." : "",
+    "Review all dimensions, depths, and construction."
+  ].filter(Boolean).join(" ");
+  renderInputs();
+}
+
 $("file").addEventListener("change",async event => {
   const file = event.target.files[0];
   if (!file || state.busy) return;
   const status = $("status");
-  $("source").hidden = true;
-  $("source-text").textContent = "";
+  $("source").open = false;
+  $("source-text").value = "";
   status.classList.remove("warning");
   if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") {
     status.textContent = "Choose a quotation in PDF format.";
@@ -124,21 +143,19 @@ $("file").addEventListener("change",async event => {
   state.busy = true;
   $("file").disabled = true;
   $("add").disabled = true;
+  $("import-text").disabled = true;
   $("calculate").disabled = true;
   status.textContent = "Reading quotation…";
   try {
     const { rows, lines, pageCount } = await readQuotation(file);
-    $("source-text").textContent = lines.join("\n");
-    $("source").hidden = !lines.length;
+    $("source-text").value = lines.join("\n");
     if (!rows.length) {
-      throw Error(lines.length ? "No size rows were recognised. Check the extracted text and add units manually."
-        : "This PDF has no selectable text. Use a text-based PDF or add units manually.");
+      $("source").open = true;
+      throw Error(lines.length ? "The PDF text was read, but no cabinet rows were identified. Edit the text below and choose Import text."
+        : "This PDF has no selectable text. Paste the quoted cabinet rows or add units manually.");
     }
-    const seq = rows.length > 1 && rows.every((row,index) => row.ref === rows[0].ref + index);
-    state.rows = rows;
     $("project").value = file.name.replace(/\.pdf$/i,"").slice(0,84);
-    invalidate();
-    status.textContent = `Imported ${rows.length} units from ${pageCount} page${pageCount === 1 ? "" : "s"}. Review assumed depths and construction. ${seq ? "" : "Check item numbering for missed rows. "}${rows.some(r=>r.room === "Room to confirm") ? "Some rooms need confirmation." : ""}`.trim();
+    showImportedRows(rows, " from " + pageCount + (pageCount === 1 ? " page" : " pages"));
   } catch (error) {
     status.classList.add("warning");
     status.textContent = error.message || "Could not read the PDF. You can add units manually.";
@@ -147,9 +164,21 @@ $("file").addEventListener("change",async event => {
     $("file").disabled = false;
     $("file").value = "";
     $("add").disabled = false;
+    $("import-text").disabled = false;
     renderInputs();
   }
 });
+
+$("import-text").onclick = () => {
+  const rows = quotationRows($("source-text").value.split(/\r?\n/));
+  if (!rows.length) {
+    $("status").classList.add("warning");
+    $("status").textContent = "No cabinet rows found in the pasted text. Use one cabinet per line, with its width and height where available.";
+    return;
+  }
+  showImportedRows(rows, " from the text");
+  $("source").open = false;
+};
 
 $("add").onclick = () => {
   state.rows.push({room:"",name:"",width:"",height:"",depth:22,type:"cabinet",ends:2});

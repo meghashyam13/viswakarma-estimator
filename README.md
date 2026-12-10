@@ -48,6 +48,8 @@ Libraries: https://mozilla.github.io/pdf.js/ and https://github.com/naptha/tesse
 
 Open `materials/` from the home page. Import a text-based cabinetry quotation PDF, review the inferred rooms, depths, construction types and finished ends, then choose **Calculate sheets** and **Download PDF**. The room subtotals allow shared offcuts inside each room. The PDF ends with separate project totals for 18 mm and 6 mm plywood and both laminates.
 
+The importer accepts width × height rows, separate measurement columns, and pasted quotation text. It preserves cabinet lines with missing dimensions for review; area-only rows need both width and height before calculating.
+
 The calculation is preliminary and uses 4 × 8 ft sheets, a 3 mm cut width and the full 8 ft sheet length for tall parts. Check profile fronts, cabinet construction, depth, grain and finishing allowances before ordering. PDF.js loads from a pinned CDN; quotation files are read locally. Scanned quotations can be entered manually in this version. A quotation or generated customer report should not be committed to this repository.
 
 To run locally, serve the repository directory over HTTP, for example `python -m http.server 8000`, and visit `http://localhost:8000/materials/`.

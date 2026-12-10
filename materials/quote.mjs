@@ -1,4 +1,4 @@
-import { quotationRows } from "./estimate.mjs";
+import { quotationRows } from "./estimate.mjs?v=2";
 
 const PDF_BUILD = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build";
 
@@ -12,10 +12,15 @@ export function textLines(content) {
       line = {y, pieces:[]};
       lines.push(line);
     }
-    line.pieces.push({x,value:item.str});
+    line.pieces.push({x,end:x + (item.width || 0),value:item.str});
   }
-  return lines.sort((a,b) => b.y-a.y).map(l =>
-    l.pieces.sort((a,b) => a.x-b.x).map(p => p.value).join(" "));
+  return lines.sort((a,b) => b.y-a.y).map(l => {
+    const pieces = l.pieces.sort((a,b) => a.x-b.x);
+    return pieces.map((piece,i) => {
+      const separator = !i ? "" : piece.x-pieces[i-1].end > 10 ? "\t" : " ";
+      return separator + piece.value.trim();
+    }).join("");
+  });
 }
 
 export async function readQuotation(file) {
