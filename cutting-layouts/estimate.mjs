@@ -489,9 +489,8 @@ export function edgeBindingMetres(mm) {
   return (mm / 1000).toFixed(3) + " m";
 }
 
-function plywoodPerimeter(layouts) {
-  return layouts.slice(0,2).map(sheets =>
-    sheets.reduce((sum,sheet) => sum + panelPerimeterMm(sheet.pieces), 0));
+function edgeBindingForLayouts(layouts) {
+  return layouts[0].reduce((sum,sheet) => sum + panelPerimeterMm(sheet.pieces), 0);
 }
 
 function stockSummary(layouts) {
@@ -516,7 +515,7 @@ export function estimate(rows, defaults={}) {
         lines: [], parts: [], unassigned });
       const group = rooms.get(key);
       group.lines.push({ ...row, counts, code, plyBreakdown:stockSummary(unitLayouts),
-        edgeBindingMm:plywoodPerimeter(unitLayouts).reduce((sum,mm) => sum + mm, 0) });
+        edgeBindingMm:edgeBindingForLayouts(unitLayouts) });
       group.parts.push(...parts);
     } catch (error) {
       errors.push({ index, message: error.message });
@@ -525,7 +524,7 @@ export function estimate(rows, defaults={}) {
   function packGroup({name,lines,parts}) {
     const layouts = laminatedLayouts(parts);
     return { name, lines, layouts, counts: layouts.map(sheets => sheets.length),
-      plyBreakdown:stockSummary(layouts), edgeBindingByPlyMm:plywoodPerimeter(layouts) };
+      plyBreakdown:stockSummary(layouts), edgeBindingMm:edgeBindingForLayouts(layouts) };
   }
   const roomsWithParts = [...rooms.values()];
   const groups = roomsWithParts.map(packGroup);
@@ -567,7 +566,6 @@ export function estimate(rows, defaults={}) {
   const totals = pooled ? totalSheets(boardGroups) : standaloneTotals;
   const savings = standaloneTotals.map((count,i) => count - totals[i]);
   const plyBreakdown = STOCK_SECTIONS.map((_,i) => boardGroups.reduce((sum,group) => sum + group.plyBreakdown[i], 0));
-  const edgeBindingByPlyMm = totals.slice(0,2).map((_,i) =>
-    boardGroups.reduce((sum,group) => sum + group.edgeBindingByPlyMm[i], 0));
-  return { groups, boardGroups, totals, plyBreakdown, pooled, savings, missingSharingFinishes, edgeBindingByPlyMm, errors };
+  const edgeBindingMm = boardGroups.reduce((sum,group) => sum + group.edgeBindingMm, 0);
+  return { groups, boardGroups, totals, plyBreakdown, pooled, savings, missingSharingFinishes, edgeBindingMm, errors };
 }

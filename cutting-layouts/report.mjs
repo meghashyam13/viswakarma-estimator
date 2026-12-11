@@ -1,5 +1,5 @@
-import { MATERIALS, OPTIONS, STOCK, STOCK_SECTIONS, TYPES, edgeBindingMetres } from "./estimate.mjs?v=13";
-import { CUT_NOTE, describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=13";
+import { MATERIALS, OPTIONS, STOCK, STOCK_SECTIONS, TYPES, edgeBindingMetres } from "./estimate.mjs?v=14";
+import { CUT_NOTE, describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=14";
 
 import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=9";
 
@@ -8,7 +8,7 @@ const safe = text => String(text).normalize("NFKD").replace(/[\u0300-\u036f]/g, 
   .replace(/[×]/g,"x").replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/·/g,"-")
   .replace(/[–—]/g,"-").replace(/[^\x20-\x7e]/g,"?").replace(/[\\()]/g,"\\$&");
 
-export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakdown=[], pooled=false, savings=[], edgeBindingByPlyMm=[0,0], finishes=finishNames() }) {
+export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakdown=[], pooled=false, savings=[], edgeBindingMm=0, finishes=finishNames() }) {
   const units = workshopIndex(groups,boardGroups);
   const byId = new Map(units.flatMap(unit=>unit.panels.map(panel=>[panel.id,panel])));
   const pages = [], deferred = [], guidePages = new Map(), sheetPages = new Map();
@@ -219,8 +219,8 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
     dataRow(pooled ? "Room standalone subtotal" : "Room subtotal (compatible faces)",group.counts,true);
     text("18 mm: "+group.plyBreakdown[0]+" carcass / "+group.plyBreakdown[1]+" shutters and fronts / "+
       group.plyBreakdown[2]+" internal customisation",LEFT+7,y+13,8.7,true);
-    if (group.edgeBindingByPlyMm) {
-      text("Edge binding: " + edgeBindingMetres(group.edgeBindingByPlyMm.reduce((sum,mm) => sum + mm, 0)),LEFT+7,y+26,8.7);
+    if (group.edgeBindingMm !== undefined) {
+      text("18 mm ply edge binding: " + edgeBindingMetres(group.edgeBindingMm),LEFT+7,y+26,8.7);
     }
     y += 36;
   }
@@ -233,10 +233,8 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
   text(`18 mm ply: ${totals[0]} sheets     |     6 mm ply: ${totals[1]} sheets`,LEFT,y+20,11,true);
   text("18 mm breakdown: "+(plyBreakdown[0]||0)+" carcass / "+(plyBreakdown[1]||0)+
     " shutters and fronts / "+(plyBreakdown[2]||0)+" internal customisation",LEFT,y+35,9,true);
-  const [edge18,edge6] = edgeBindingByPlyMm;
-  text("Edge binding required: " + edgeBindingMetres(edge18 + edge6),LEFT,y+52,11,true);
-  text("18 mm ply " + edgeBindingMetres(edge18) + "  |  6 mm ply " + edgeBindingMetres(edge6) +
-    "  |  All four edges, before waste allowance.",LEFT,y+67,9);
+  text("18 mm ply edge binding required: " + edgeBindingMetres(edgeBindingMm),LEFT,y+52,11,true);
+  text("All four edges, before waste allowance.",LEFT,y+67,9);
   y += 85;
   for (const note of OPTIONS) {
     const words = note.split(" ");
