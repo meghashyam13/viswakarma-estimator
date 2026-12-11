@@ -1,6 +1,6 @@
-import { MATERIALS, TYPES, OPTIONS, STOCK_SECTIONS, estimate, quotationRows } from "./estimate.mjs?v=10";
+import { MATERIALS, TYPES, OPTIONS, STOCK_SECTIONS, estimate, quotationRows } from "./estimate.mjs?v=12";
 import { looksLikeFloorPlan, readQuotation } from "./quote.mjs?v=3";
-import { reportPdf } from "./report.mjs?v=11";
+import { reportPdf } from "./report.mjs?v=12";
 import { renderCutPreview } from "./cut-preview.mjs?v=9";
 
 import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=9";
@@ -100,10 +100,15 @@ function renderReport(result) {
     const stat = create("div");
     stat.className = "stat";
     stat.append(create("strong",count),create("span",MATERIALS[i] + " sheets"));
+    if (result.savings[i]) stat.append(create("span",result.savings[i] + " saved vs room-by-room"));
     $("summary").append(stat);
   });
   $("ply-breakdown").textContent = STOCK_SECTIONS.map(([,name],i) => name+" · "+result.plyBreakdown[i]).join("  |  ");
-  $("pool-note").hidden = !result.pooled;
+  const poolMessages = [];
+  if (result.pooled) poolMessages.push("Project totals include shared sheets. Room subtotals are standalone estimates.");
+  if (result.missingSharingFinishes) poolMessages.push("Enter missing laminate finish SKUs to check for more savings across rooms.");
+  $("pool-note").textContent = poolMessages.join(" ");
+  $("pool-note").hidden = !poolMessages.length;
   $("results").replaceChildren();
   for (const group of result.groups) {
     const section = create("section");

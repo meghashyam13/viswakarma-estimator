@@ -30,7 +30,7 @@ export const OPTIONS = [
   "Carcass, shutters and specified internal parts have separate 18 mm sheet totals.",
   "One full laminate sheet is counted for each plywood face with a laminate finish.",
   "For a face marked bare, confirm if a backing or balancing layer is required before pressing.",
-  "Project totals sum room subtotals.",
+  "Project totals reflect the cutting layouts. Room subtotals show standalone estimates when sheets are shared.",
   "Units with an unconfirmed room stay separate until assigned to a room.",
   "Check dimensions, end finishes, grain, trim allowance and hardware before ordering.",
 ];
@@ -412,6 +412,10 @@ function packingKey(part) {
   return JSON.stringify([part.stock,part.category,...part.faces,...part.finishRefs]);
 }
 
+function hasKnownFinishes(part) {
+  return part.faces.every((face,index) => !face || Boolean(part.finishRefs[index]));
+}
+
 function optimiseConcealedReverses(grouped) {
   for (const [key, original] of grouped) {
     if (!original.some(part => part.hiddenOuter)) continue;
@@ -511,13 +515,43 @@ export function estimate(rows, defaults={}) {
   }
   const roomsWithParts = [...rooms.values()];
   const groups = roomsWithParts.map(packGroup);
-  const known = roomsWithParts.filter(room=>!room.unassigned);
-  const pooled = Boolean(defaults.reuseAcrossRooms && known.length > 1);
-  const boardGroups = pooled ? [
-    packGroup({name:"Shared project sheets",lines:known.flatMap(g=>g.lines),parts:known.flatMap(g=>g.parts)}),
-    ...groups.filter((_,i)=>roomsWithParts[i].unassigned),
-  ] : groups;
-  const totals = MATERIALS.map((_,i) => boardGroups.reduce((sum, group) => sum + group.counts[i], 0));
-  const plyBreakdown = STOCK_SECTIONS.map((_,i) => boardGroups.reduce((sum,group)=>sum+group.plyBreakdown[i],0));
-  return { groups, boardGroups, totals, plyBreakdown, pooled, errors };
+  const totalSheets = packed => MATERIALS.map((_,i) =>
+    packed.reduce((sum,group) => sum + group.counts[i], 0));
+  const standaloneTotals = totalSheets(groups);
+  const confirmed = roomsWithParts.filter(room => !room.unassigned);
+  let boardGroups = groups;
+  let missingSharingFinishes = false;
+  if (defaults.reuseAcrossRooms !== false && confirmed.length > 1) {
+    missingSharingFinishes = confirmed.some(room => room.parts.some(part => !hasKnownFinishes(part)));
+    const keyRooms = new Map();
+    for (const room of confirmed) {
+      for (const part of room.parts) {
+        if (!hasKnownFinishes(part)) continue;
+        const key = packingKey(part);
+        if (!keyRooms.has(key)) keyRooms.set(key, new Set());
+        keyRooms.get(key).add(room);
+      }
+    }
+    const isShareable = part => keyRooms.get(packingKey(part))?.size > 1;
+    const shared = confirmed.flatMap(room => room.parts.filter(isShareable));
+    if (shared.length) {
+      const candidate = [
+        packGroup({name:"Shared project sheets",lines:[],parts:shared}),
+        ...roomsWithParts.flatMap((room,index) => {
+          if (room.unassigned) return [groups[index]];
+          const parts = room.parts.filter(part => !isShareable(part));
+          if (parts.length === room.parts.length) return [groups[index]];
+          return parts.length ? [packGroup({...room,parts})] : [];
+        }),
+      ];
+      const candidateTotals = totalSheets(candidate);
+      if (candidateTotals.every((count,i) => count <= standaloneTotals[i])
+          && candidateTotals.some((count,i) => count < standaloneTotals[i])) boardGroups = candidate;
+    }
+  }
+  const pooled = boardGroups !== groups;
+  const totals = pooled ? totalSheets(boardGroups) : standaloneTotals;
+  const savings = standaloneTotals.map((count,i) => count - totals[i]);
+  const plyBreakdown = STOCK_SECTIONS.map((_,i) => boardGroups.reduce((sum,group) => sum + group.plyBreakdown[i], 0));
+  return { groups, boardGroups, totals, plyBreakdown, pooled, savings, missingSharingFinishes, errors };
 }

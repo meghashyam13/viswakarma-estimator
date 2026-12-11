@@ -1,4 +1,4 @@
-import { MATERIALS, OPTIONS, STOCK, STOCK_SECTIONS, TYPES } from "./estimate.mjs?v=9";
+import { MATERIALS, OPTIONS, STOCK, STOCK_SECTIONS, TYPES } from "./estimate.mjs?v=12";
 import { CUT_NOTE, describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=9";
 
 import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=9";
@@ -8,7 +8,7 @@ const safe = text => String(text).normalize("NFKD").replace(/[\u0300-\u036f]/g, 
   .replace(/[×]/g,"x").replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/·/g,"-")
   .replace(/[–—]/g,"-").replace(/[^\x20-\x7e]/g,"?").replace(/[\\()]/g,"\\$&");
 
-export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakdown=[], pooled=false, finishes=finishNames() }) {
+export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakdown=[], pooled=false, savings=[], finishes=finishNames() }) {
   const units = workshopIndex(groups,boardGroups);
   const byId = new Map(units.flatMap(unit=>unit.panels.map(panel=>[panel.id,panel])));
   const pages = [], deferred = [], guidePages = new Map(), sheetPages = new Map();
@@ -223,6 +223,7 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
   y += 24;
   header();
   dataRow("Total sheets by material",totals,true);
+  if (pooled && savings.length) dataRow("Sheets saved vs room-by-room",savings,false);
   text(`18 mm ply: ${totals[0]} sheets     |     6 mm ply: ${totals[1]} sheets`,LEFT,y+20,11,true);
   text("18 mm breakdown: "+(plyBreakdown[0]||0)+" carcass / "+(plyBreakdown[1]||0)+
     " shutters and fronts / "+(plyBreakdown[2]||0)+" internal customisation",LEFT,y+35,9,true);
@@ -247,6 +248,7 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
     start("Project sheet totals");
     header();
     dataRow("Total sheets by material",totals,true);
+  if (pooled && savings.length) dataRow("Sheets saved vs room-by-room",savings,false);
     text("18 mm ply: " + totals[0] + " sheets  |  6 mm ply: " + totals[1] + " sheets",LEFT,y+20,11,true);
     y += 42;
     for (const [i,[,name]] of STOCK_SECTIONS.entries()) {
