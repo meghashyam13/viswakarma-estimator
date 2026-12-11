@@ -118,20 +118,23 @@ p { color: var(--muted); }
 
 .measure {
   flex: none;
-  padding-left: 23px;
-  border-left: 1px solid #c6a36d;
-  color: var(--gold-light);
+  padding: 10px 16px;
+  border: 1px solid #c6a36d;
+  border-radius: 4px;
+  background: #1b1916;
+  color: #fff;
   text-align: center;
-  font: 35px/1.2 var(--display);
+  white-space: nowrap;
+  font: 700 2rem/1.15 "DM Sans", Arial, sans-serif;
 }
 
 .measure small {
   display: block;
-  margin-top: 7px;
+  margin-top: 4px;
   color: #f0e9de;
-  font: 600 9px/1.2 "DM Sans", Arial, sans-serif;
-  letter-spacing: .17em;
-  text-transform: uppercase;
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .workspace { padding-block: 29px 36px; }
@@ -286,14 +289,17 @@ summary { cursor: pointer; font-size: 13px; font-weight: 700; }
   .hero-content { min-height: 205px; padding-block: 32px; gap: 15px; }
   h1 { font-size: clamp(38px, 10vw, 59px); }
   .hero p { font-size: 13px; }
-  .measure { padding-left: 10px; font-size: 23px; }
-  .measure small { letter-spacing: .06em; }
+  .measure { padding-inline: 12px; font-size: 1.75rem; }
   .workspace { padding-top: 17px; }
   .card { padding: 15px; }
   .section-head { align-items: flex-start; flex-wrap: wrap; gap: 11px; }
   .upload-card { grid-template-columns: 1fr; }
   .upload { justify-self: start; }
   .summary { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 440px) {
+  .hero-content { flex-wrap: wrap; }
 }
 
 .cut-layouts { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 21px; }
