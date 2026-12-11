@@ -1,4 +1,4 @@
-import { quotationRows } from "./estimate.mjs?v=2";
+import { quotationRows } from "./estimate.mjs?v=15";
 
 const PDF_BUILD = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build";
 

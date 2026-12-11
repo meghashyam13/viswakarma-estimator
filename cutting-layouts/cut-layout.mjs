@@ -1,7 +1,7 @@
-import { MATERIALS, STOCK, panelPerimeterMm } from "./estimate.mjs?v=14";
+import { BACK_PLY_MM, MATERIALS, STOCK, panelPerimeterMm } from "./estimate.mjs?v=15";
 
 export const CUT_NOTE = "Packing layout only. Check grain, edge trim, usable sheet size and saw cut order before cutting.";
-const MATERIAL_CODES = ["P18","P06","IL","OL"];
+const MATERIAL_CODES = ["P18","P" + String(BACK_PLY_MM).padStart(2,"0"),"IL","OL"];
 export const PART_COLOURS = ["#d8e6f0", "#e9deca", "#dce6d8", "#e6dce9", "#efe4cb"];
 export const dimension = mm => String(Math.round(mm * 10) / 10);
 

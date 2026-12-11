@@ -1,6 +1,6 @@
-import { estimate, panelsFor, wardrobePattern } from "./estimate.mjs?v=10";
+import { BACK_PLY_MM, estimate, panelsFor, wardrobePattern } from "./estimate.mjs?v=15";
 
-export const SHEET_LABELS = ["18 mm carcass", "18 mm fronts", "6 mm backs", "Inner laminate", "Outer laminate"];
+export const SHEET_LABELS = ["18 mm carcass", "18 mm fronts", BACK_PLY_MM + " mm backs", "Inner laminate", "Outer laminate"];
 const cache = new Map();
 const byWidth = (width, conditions) => ({ ...conditions, name:"Reference wardrobe", room:"Reference",
   type:"wardrobe", width, endSide: conditions.endSide || "Left" });

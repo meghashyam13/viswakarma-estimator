@@ -1,7 +1,8 @@
 const IN = 25.4;
 const W = 48 * IN, H = 96 * IN, KERF = 3, EPS = 1e-7;
 export const STOCK = Object.freeze({ width: W, height: H, kerf: KERF, edgeTrim: 0 });
-export const MATERIALS = ["18 mm Ply", "6 mm Ply", "Inner Laminate", "Outer Laminate"];
+export const BACK_PLY_MM = 8;
+export const MATERIALS = ["18 mm Ply", BACK_PLY_MM + " mm Ply", "Inner Laminate", "Outer Laminate"];
 export const TYPES = {
   wardrobe: ["Wardrobe / tall storage", 22],
   loft: ["Loft cabinet", 12],
@@ -223,7 +224,7 @@ function cabinet(bom, widths, height, depth, config) {
   const hasBack = type !== "sink";
   const hasShelf = type === "cabinet" || type === "profile";
   const drawers = type === "tandem" ? 3 : 0;
-  const d = depth * IN - (type === "partition" ? 36 : 18 + (hasBack ? 6 : 0));
+  const d = depth * IN - (type === "partition" ? 36 : 18 + (hasBack ? BACK_PLY_MM : 0));
   const h = height * IN;
   const section = upper ? "Upper" : "Main";
   const add = (material, w, l, label, rotate = true) => material.push({ w, h: l, rotate, label });

@@ -1,6 +1,6 @@
-import { workshopIndex } from "./workshop.mjs?v=9";
-import { STOCK, STOCK_SECTIONS, edgeBindingMetres } from "./estimate.mjs?v=14";
-import { describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=14";
+import { workshopIndex } from "./workshop.mjs?v=15";
+import { STOCK, STOCK_SECTIONS, edgeBindingMetres } from "./estimate.mjs?v=15";
+import { describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=15";
 
 const NS = "http://www.w3.org/2000/svg";
 function svg(tag, attributes, label) {

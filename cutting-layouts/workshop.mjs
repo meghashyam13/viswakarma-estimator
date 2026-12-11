@@ -1,4 +1,4 @@
-import { describeSheet, layoutSets } from "./cut-layout.mjs?v=9";
+import { describeSheet, layoutSets } from "./cut-layout.mjs?v=15";
 
 export const WORKSHOP_STEPS = [
   "Use the unit code in this index. M1, M2 and M3 run left to right when facing the cabinet. Main and Upper are separate assemblies.",

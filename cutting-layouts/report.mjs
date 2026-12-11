@@ -1,7 +1,7 @@
-import { MATERIALS, OPTIONS, STOCK, STOCK_SECTIONS, TYPES, edgeBindingMetres } from "./estimate.mjs?v=14";
-import { CUT_NOTE, describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=14";
+import { BACK_PLY_MM, MATERIALS, OPTIONS, STOCK, STOCK_SECTIONS, TYPES, edgeBindingMetres } from "./estimate.mjs?v=15";
+import { CUT_NOTE, describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=15";
 
-import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=9";
+import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=15";
 
 const PAGE_W = 595, PAGE_H = 842, LEFT = 42, RIGHT = PAGE_W - 42;
 const safe = text => String(text).normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
@@ -230,7 +230,7 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
   header();
   dataRow("Total sheets by material",totals,true);
   if (pooled && savings.length) dataRow("Sheets saved vs room-by-room",savings,false);
-  text(`18 mm ply: ${totals[0]} sheets     |     6 mm ply: ${totals[1]} sheets`,LEFT,y+20,11,true);
+  text(`18 mm ply: ${totals[0]} sheets     |     ${BACK_PLY_MM} mm ply: ${totals[1]} sheets`,LEFT,y+20,11,true);
   text("18 mm breakdown: "+(plyBreakdown[0]||0)+" carcass / "+(plyBreakdown[1]||0)+
     " shutters and fronts / "+(plyBreakdown[2]||0)+" internal customisation",LEFT,y+35,9,true);
   text("18 mm ply edge binding required: " + edgeBindingMetres(edgeBindingMm),LEFT,y+52,11,true);
@@ -257,7 +257,7 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
     header();
     dataRow("Total sheets by material",totals,true);
   if (pooled && savings.length) dataRow("Sheets saved vs room-by-room",savings,false);
-    text("18 mm ply: " + totals[0] + " sheets  |  6 mm ply: " + totals[1] + " sheets",LEFT,y+20,11,true);
+    text("18 mm ply: " + totals[0] + " sheets  |  " + BACK_PLY_MM + " mm ply: " + totals[1] + " sheets",LEFT,y+20,11,true);
     y += 42;
     for (const [i,[,name]] of STOCK_SECTIONS.entries()) {
       text(name + ": " + (plyBreakdown[i] || 0) + " sheets",LEFT,y,10,true);

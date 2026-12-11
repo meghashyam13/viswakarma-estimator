@@ -1,11 +1,11 @@
-import { MATERIALS, TYPES, OPTIONS, STOCK_SECTIONS, edgeBindingMetres, estimate, quotationRows } from "./estimate.mjs?v=14";
-import { looksLikeFloorPlan, readQuotation } from "./quote.mjs?v=3";
-import { reportPdf } from "./report.mjs?v=14";
-import { renderCutPreview } from "./cut-preview.mjs?v=14";
+import { MATERIALS, TYPES, OPTIONS, STOCK_SECTIONS, edgeBindingMetres, estimate, quotationRows } from "./estimate.mjs?v=15";
+import { looksLikeFloorPlan, readQuotation } from "./quote.mjs?v=15";
+import { reportPdf } from "./report.mjs?v=15";
+import { renderCutPreview } from "./cut-preview.mjs?v=15";
 
-import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=9";
+import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=15";
 
-import { renderNearbyChecks, setupReferenceTable } from "./reference-preview.mjs?v=10";
+import { renderNearbyChecks, setupReferenceTable } from "./reference-preview.mjs?v=15";
 
 const $ = id => document.getElementById(id);
 const create = (tag,text) => {

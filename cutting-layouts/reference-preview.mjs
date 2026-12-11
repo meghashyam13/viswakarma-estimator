@@ -1,4 +1,5 @@
-import { nearbyWardrobes, referenceRow, SHEET_LABELS } from "./wardrobe-reference.mjs?v=10";
+import { BACK_PLY_MM } from "./estimate.mjs?v=15";
+import { nearbyWardrobes, referenceRow, SHEET_LABELS } from "./wardrobe-reference.mjs?v=15";
 
 const $ = id => document.getElementById(id);
 const text = (tag, value) => {
@@ -9,7 +10,7 @@ const text = (tag, value) => {
 const showWidth = width => Number(width.toFixed(2))+"′";
 const showSplit = boxes => boxes.map(x=>Number(x.toFixed(2))).join(" + ")+"″";
 const rowLabels = ["Width","Box split","Boxes","Main doors","Loft fronts"];
-const netLabels = ["18 mm ply","6 mm ply","Inner laminate","Outer laminate"];
+const netLabels = ["18 mm ply",BACK_PLY_MM + " mm ply","Inner laminate","Outer laminate"];
 
 function tableHead(table,labels) {
   const head = text("thead"), row = text("tr");
