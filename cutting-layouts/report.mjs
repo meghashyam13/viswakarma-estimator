@@ -4,6 +4,14 @@ import { CUT_NOTE, describeSheet, dimension, layoutSets, sheetLaminationText } f
 
 import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=15";
 
+const COLOURS = {
+  ink: "0.1333 0.1255 0.1098",
+  goldInk: "0.3961 0.2824 0.0627",
+  cream: "0.9608 0.9255 0.8588",
+  rule: "0.8863 0.8471 0.7725",
+  offcut: "0.9686 0.9490 0.9098",
+};
+
 const PAGE_W = 595, PAGE_H = 842, LEFT = 42, RIGHT = PAGE_W - 42;
 const safe = text => String(text).normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[×]/g,"x").replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/·/g,"-")
@@ -14,18 +22,18 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
   const byId = new Map(units.flatMap(unit=>unit.panels.map(panel=>[panel.id,panel])));
   const pages = [], deferred = [], guidePages = new Map(), sheetPages = new Map();
   let ops, y;
-  const text = (value,x,top,size=10,bold=false) => {
-    ops.push(`0.11 0.19 0.16 rg BT /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x} ${PAGE_H-top} Tm (${safe(value)}) Tj ET`);
+  const text = (value,x,top,size=10,bold=false,colour=COLOURS.ink) => {
+    ops.push(`${colour} rg BT /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x} ${PAGE_H-top} Tm (${safe(value)}) Tj ET`);
   };
-  const band = (top, height, fill="0.92 0.95 0.92") => {
+  const band = (top, height, fill=COLOURS.cream) => {
     ops.push(`${fill} rg ${LEFT} ${PAGE_H-top-height} ${RIGHT-LEFT} ${height} re f`);
   };
-  const rule = top => ops.push(`0.82 0.86 0.83 RG 0.5 w ${LEFT} ${PAGE_H-top} m ${RIGHT} ${PAGE_H-top} l S`);
+  const rule = top => ops.push(`${COLOURS.rule} RG 0.5 w ${LEFT} ${PAGE_H-top} m ${RIGHT} ${PAGE_H-top} l S`);
   const cols = [LEFT+7, 280, 337, 391, 470];
   function start(heading="Room-wise material schedule") {
     ops = [];
     pages.push(ops);
-    text("VISWAKARMA CREATIVE SPACES", LEFT, 46, 10, true);
+    text("VISWAKARMA CREATIVE SPACES", LEFT, 46, 10, true, COLOURS.goldInk);
     text(heading, LEFT, 76, 23, true);
     text(title.slice(0,84), LEFT, 98, 11);
     text("Estimated 4 x 8 ft sheets", LEFT, 116, 9);
@@ -34,7 +42,7 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
   function ensure(height) { if (y + height > 786) start(); }
   function header() {
     band(y,23);
-    ["Unit / size", ...MATERIALS].forEach((t,i) => text(t,cols[i],y+15,8.5,true));
+    ["Unit / size", ...MATERIALS].forEach((t,i) => text(t,cols[i],y+15,8.5,true,COLOURS.goldInk));
     y += 24;
   }
   function roomLabel(name) {
@@ -52,7 +60,7 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
   }
   function boardRect(x, top, width, height, colour) {
     const box = [x,PAGE_H-top-height,width,height].map(mm => mm.toFixed(3)).join(" ");
-    ops.push(colour + " rg 0.34 0.28 0.21 RG 0.48 w " + box + " re B");
+    ops.push(colour + " rg " + COLOURS.goldInk + " RG 0.48 w " + box + " re B");
   }
   function drawingPage(sheet, continuation=false) {
     start(continuation ? "Cutting list continued" : "Sheet cutting drawing");
@@ -68,7 +76,7 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
     }
   }
   function vertical(value,x,top,size) {
-    ops.push("0.11 0.19 0.16 rg BT /F1 " + size + " Tf 0 1 -1 0 " + x + " " + (PAGE_H-top)
+    ops.push(COLOURS.ink + " rg BT /F1 " + size + " Tf 0 1 -1 0 " + x + " " + (PAGE_H-top)
       + " Tm (" + safe(value) + ") Tj ET");
   }
   function drawSheet(sheet) {
@@ -79,7 +87,7 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
     const height = STOCK.height*scale;
     text(dimension(STOCK.width) + " mm",x+106,top-8,8);
     vertical(dimension(STOCK.height) + " mm",x-10,top+height/2+23,8);
-    boardRect(x,top,width,height,"0.95 0.94 0.91");
+    boardRect(x,top,width,height,COLOURS.offcut);
     for (const part of sheet.parts) {
       const w = part.width*scale, h = part.height*scale;
       const left = x+part.x*scale, edge = top+part.y*scale;
@@ -126,7 +134,7 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
       text("Millimetres  |  One physical sheet",startX,634,8,true);
       if (sheet.parts.some(part => part.grainLocked)) {
         text("Grain direction",startX,655,9,true);
-        ops.push("0.34 0.28 0.21 RG 0.7 w 50 158 m 50 124 l 46 130 m 50 124 l 54 130 l S");
+        ops.push(COLOURS.goldInk + " RG 0.7 w 50 158 m 50 124 l 46 130 m 50 124 l 54 130 l S");
         text("Along sheet length",61,677,8);
         text("* Lengthwise orientation",61,691,8);
       }
@@ -165,7 +173,7 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
   const cost = materialCost(totals,edgeBindingMm);
   const costCols = [LEFT+7, 238, 352, 468];
   band(y,24);
-  COST_HEADERS.forEach((label,i) => text(label,costCols[i],y+16,9,true));
+  COST_HEADERS.forEach((label,i) => text(label,costCols[i],y+16,9,true,COLOURS.goldInk));
   y += 24;
   for (const line of cost.lines) {
     materialCostRow(line,"INR ").forEach((value,i) => text(value,costCols[i],y+16,10));
@@ -207,7 +215,7 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
       guidePages.set(unit.code,pages.length);
       for (const panel of unit.panels) {
         if (y+62 > 767) unitPage(true);
-        band(y,19,"0.95 0.93 0.88");
+        band(y,19);
         text(panel.id+" / "+panel.panel,LEFT+5,y+13,9.5,true);
         y += 31;
         for (const [i,side] of panel.sides.entries()) {
@@ -303,7 +311,7 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
   ];
   pages.forEach((page,index) => {
-    page.push(`0.11 0.19 0.16 rg BT /F1 9 Tf 1 0 0 1 ${LEFT} 28 Tm (Page ${index+1} of ${pages.length}) Tj ET`);
+    page.push(`${COLOURS.ink} rg BT /F1 9 Tf 1 0 0 1 ${LEFT} 28 Tm (Page ${index+1} of ${pages.length}) Tj ET`);
     const stream = page.join("\n") + "\n";
     objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6+index*2} 0 R >>`,
       `<< /Length ${stream.length} >>\nstream\n${stream}endstream`);
