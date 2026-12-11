@@ -1,6 +1,6 @@
 import { MATERIALS, TYPES, OPTIONS, STOCK_SECTIONS, edgeBindingMetres, estimate, quotationRows } from "./estimate.mjs?v=15";
 import { looksLikeFloorPlan, readQuotation } from "./quote.mjs?v=15";
-import { reportPdf } from "./report.mjs?v=16";
+import { reportPdf } from "./report.mjs?v=17";
 import { COST_HEADERS, formatRupees, materialCost, materialCostRow } from "./material-cost.mjs?v=16";
 import { renderCutPreview } from "./cut-preview.mjs?v=15";
 

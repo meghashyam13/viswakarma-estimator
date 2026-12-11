@@ -161,6 +161,24 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
     return top;
   }
 
+  start("Material cost estimate");
+  const cost = materialCost(totals,edgeBindingMm);
+  const costCols = [LEFT+7, 238, 352, 468];
+  band(y,24);
+  COST_HEADERS.forEach((label,i) => text(label,costCols[i],y+16,9,true));
+  y += 24;
+  for (const line of cost.lines) {
+    materialCostRow(line,"INR ").forEach((value,i) => text(value,costCols[i],y+16,10));
+    y += 24;
+    rule(y);
+  }
+  band(y,28);
+  text("Total material cost",costCols[0],y+18,11,true);
+  text(formatRupees(cost.total,"INR "),costCols[3],y+18,11,true);
+  y += 51;
+  text("Edge binding for 18 mm ply: " + edgeBindingMetres(edgeBindingMm) + " required.",LEFT,y,10);
+  text("Purchase " + cost.purchasedEdgeMetres + " m in whole rolls.",LEFT,y+16,10);
+
   if (units.length) {
     start("Workshop index");
     text("Find the unit in this list, then use its panel ID and numbered cutting-sheet references.",LEFT,y,10);
@@ -272,24 +290,6 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
       y = wrapped(item.type + " / " + item.finish + ": " + item.count + " full sheets",LEFT,y,100,10)+3;
     }
   }
-
-  start("Material cost estimate");
-  const cost = materialCost(totals,edgeBindingMm);
-  const costCols = [LEFT+7, 238, 352, 468];
-  band(y,24);
-  COST_HEADERS.forEach((label,i) => text(label,costCols[i],y+16,9,true));
-  y += 24;
-  for (const line of cost.lines) {
-    materialCostRow(line,"INR ").forEach((value,i) => text(value,costCols[i],y+16,10));
-    y += 24;
-    rule(y);
-  }
-  band(y,28);
-  text("Total material cost",costCols[0],y+18,11,true);
-  text(formatRupees(cost.total,"INR "),costCols[3],y+18,11,true);
-  y += 51;
-  text("Edge binding for 18 mm ply: " + edgeBindingMetres(edgeBindingMm) + " required.",LEFT,y,10);
-  text("Purchase " + cost.purchasedEdgeMetres + " m in whole rolls.",LEFT,y+16,10);
 
   for (const link of deferred) {
     ops = link.ops;
