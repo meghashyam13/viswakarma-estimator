@@ -1,7 +1,7 @@
-import { MATERIALS, TYPES, OPTIONS, STOCK_SECTIONS, estimate, quotationRows } from "./estimate.mjs?v=12";
+import { MATERIALS, TYPES, OPTIONS, STOCK_SECTIONS, edgeBindingMetres, estimate, quotationRows } from "./estimate.mjs?v=13";
 import { looksLikeFloorPlan, readQuotation } from "./quote.mjs?v=3";
-import { reportPdf } from "./report.mjs?v=12";
-import { renderCutPreview } from "./cut-preview.mjs?v=9";
+import { reportPdf } from "./report.mjs?v=13";
+import { renderCutPreview } from "./cut-preview.mjs?v=13";
 
 import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=9";
 
@@ -104,6 +104,10 @@ function renderReport(result) {
     $("summary").append(stat);
   });
   $("ply-breakdown").textContent = STOCK_SECTIONS.map(([,name],i) => name+" · "+result.plyBreakdown[i]).join("  |  ");
+  const [edge18,edge6] = result.edgeBindingByPlyMm;
+  $("edge-binding-total").textContent = edgeBindingMetres(edge18 + edge6);
+  $("edge-binding-detail").textContent = "18 mm ply " + edgeBindingMetres(edge18) +
+    " | 6 mm ply " + edgeBindingMetres(edge6) + " | All four edges, before waste allowance.";
   const poolMessages = [];
   if (result.pooled) poolMessages.push("Project totals include shared sheets. Room subtotals are standalone estimates.");
   if (result.missingSharingFinishes) poolMessages.push("Enter missing laminate finish SKUs to check for more savings across rooms.");
@@ -116,7 +120,7 @@ function renderReport(result) {
     section.append(create("h3",group.name));
     const wrap = create("div"), table = create("table"), header = create("tr"), body = create("tbody");
     wrap.className = "table-wrap";
-    ["Unit", "Quoted size", ...STOCK_SECTIONS.map(([,name])=>name), ...MATERIALS.slice(1)].forEach(name => header.append(create("th",name)));
+    ["Unit", "Quoted size", ...STOCK_SECTIONS.map(([,name])=>name), ...MATERIALS.slice(1), "Edge binding"].forEach(name => header.append(create("th",name)));
     const head = create("thead");
     head.append(header);
     table.append(head,body);
@@ -127,9 +131,10 @@ function renderReport(result) {
       body.append(tr);
     };
     for (const item of group.lines) addRow([
-      item.name, `${item.width}′ × ${item.height}′`, ...item.plyBreakdown, ...item.counts.slice(1),
+      item.name, `${item.width}′ × ${item.height}′`, ...item.plyBreakdown, ...item.counts.slice(1), edgeBindingMetres(item.edgeBindingMm),
     ]);
-    addRow([result.pooled ? "Room standalone subtotal" : "Room subtotal","",...group.plyBreakdown,...group.counts.slice(1)],true);
+    addRow([result.pooled ? "Room standalone subtotal" : "Room subtotal","",...group.plyBreakdown,...group.counts.slice(1),
+      edgeBindingMetres(group.edgeBindingByPlyMm.reduce((sum,mm) => sum + mm, 0))],true);
     wrap.append(table);
     section.append(wrap);
     $("results").append(section);

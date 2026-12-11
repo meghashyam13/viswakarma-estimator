@@ -1,5 +1,5 @@
-import { MATERIALS, OPTIONS, STOCK, STOCK_SECTIONS, TYPES } from "./estimate.mjs?v=12";
-import { CUT_NOTE, describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=9";
+import { MATERIALS, OPTIONS, STOCK, STOCK_SECTIONS, TYPES, edgeBindingMetres } from "./estimate.mjs?v=13";
+import { CUT_NOTE, describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=13";
 
 import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=9";
 
@@ -8,7 +8,7 @@ const safe = text => String(text).normalize("NFKD").replace(/[\u0300-\u036f]/g, 
   .replace(/[×]/g,"x").replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/·/g,"-")
   .replace(/[–—]/g,"-").replace(/[^\x20-\x7e]/g,"?").replace(/[\\()]/g,"\\$&");
 
-export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakdown=[], pooled=false, savings=[], finishes=finishNames() }) {
+export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakdown=[], pooled=false, savings=[], edgeBindingByPlyMm=[0,0], finishes=finishNames() }) {
   const units = workshopIndex(groups,boardGroups);
   const byId = new Map(units.flatMap(unit=>unit.panels.map(panel=>[panel.id,panel])));
   const pages = [], deferred = [], guidePages = new Map(), sheetPages = new Map();
@@ -62,6 +62,9 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
       " mm   |   Kerf " + STOCK.kerf + " mm   |   Edge trim " + STOCK.edgeTrim + " mm",LEFT,176,9);
     wrapped(sheetLaminationText(sheet,finishes),LEFT,190,108,8);
     rule(208);
+    if (sheet.edgeBindingMm !== null) {
+      text("Edge binding (all edges): " + edgeBindingMetres(sheet.edgeBindingMm),LEFT+3,707,8,true);
+    }
   }
   function vertical(value,x,top,size) {
     ops.push("0.11 0.19 0.16 rg BT /F1 " + size + " Tf 0 1 -1 0 " + x + " " + (PAGE_H-top)
@@ -204,7 +207,7 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
     ensure(92);
     roomLabel(group.name);
     for (const item of group.lines) {
-      if (y + 70 > 786) {
+      if (y + 88 > 786) {
         start();
         roomLabel(group.name + " (continued)");
       }
@@ -216,9 +219,12 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
     dataRow(pooled ? "Room standalone subtotal" : "Room subtotal (compatible faces)",group.counts,true);
     text("18 mm: "+group.plyBreakdown[0]+" carcass / "+group.plyBreakdown[1]+" shutters and fronts / "+
       group.plyBreakdown[2]+" internal customisation",LEFT+7,y+13,8.7,true);
-    y += 23;
+    if (group.edgeBindingByPlyMm) {
+      text("Edge binding: " + edgeBindingMetres(group.edgeBindingByPlyMm.reduce((sum,mm) => sum + mm, 0)),LEFT+7,y+26,8.7);
+    }
+    y += 36;
   }
-  ensure(190);
+  ensure(215);
   text("Project totals",LEFT,y+16,14,true);
   y += 24;
   header();
@@ -227,7 +233,11 @@ export function reportPdf({ title, groups, boardGroups=groups, totals, plyBreakd
   text(`18 mm ply: ${totals[0]} sheets     |     6 mm ply: ${totals[1]} sheets`,LEFT,y+20,11,true);
   text("18 mm breakdown: "+(plyBreakdown[0]||0)+" carcass / "+(plyBreakdown[1]||0)+
     " shutters and fronts / "+(plyBreakdown[2]||0)+" internal customisation",LEFT,y+35,9,true);
-  y += 54;
+  const [edge18,edge6] = edgeBindingByPlyMm;
+  text("Edge binding required: " + edgeBindingMetres(edge18 + edge6),LEFT,y+52,11,true);
+  text("18 mm ply " + edgeBindingMetres(edge18) + "  |  6 mm ply " + edgeBindingMetres(edge6) +
+    "  |  All four edges, before waste allowance.",LEFT,y+67,9);
+  y += 85;
   for (const note of OPTIONS) {
     const words = note.split(" ");
     let line = "";

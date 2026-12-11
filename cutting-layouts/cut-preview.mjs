@@ -1,6 +1,6 @@
 import { workshopIndex } from "./workshop.mjs?v=9";
-import { STOCK, STOCK_SECTIONS } from "./estimate.mjs?v=9";
-import { describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=9";
+import { STOCK, STOCK_SECTIONS, edgeBindingMetres } from "./estimate.mjs?v=13";
+import { describeSheet, dimension, layoutSets, sheetLaminationText } from "./cut-layout.mjs?v=13";
 
 const NS = "http://www.w3.org/2000/svg";
 function svg(tag, attributes, label) {
@@ -71,7 +71,8 @@ export function renderCutPreview(groups, finishes, unitGroups=groups) {
     lamination.textContent = sheetLaminationText(sheet,finishes);
     const role = STOCK_SECTIONS.find(([key])=>key===sheet.category)?.[1].replace("18 mm ","") || "backs";
     details.textContent = sheet.code + " · " + role + " · Sheet " + sheet.number + " of " + sheet.total + " · " + sheet.parts.length +
-      " panels · " + sheet.use + "% panel coverage after cutting · " + dimension(100-sheet.use) + "% unused including kerf";
+      " panels · " + sheet.use + "% panel coverage after cutting · " + dimension(100-sheet.use) + "% unused including kerf" +
+      (sheet.edgeBindingMm === null ? "" : " · Edge binding " + edgeBindingMetres(sheet.edgeBindingMm));
     table.replaceChildren();
     for (const part of sheet.cuttingList) {
       const row = document.createElement("tr");

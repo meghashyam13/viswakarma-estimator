@@ -1,4 +1,4 @@
-import { MATERIALS, STOCK } from "./estimate.mjs?v=9";
+import { MATERIALS, STOCK, panelPerimeterMm } from "./estimate.mjs?v=13";
 
 export const CUT_NOTE = "Packing layout only. Check grain, edge trim, usable sheet size and saw cut order before cutting.";
 const MATERIAL_CODES = ["P18","P06","IL","OL"];
@@ -33,6 +33,7 @@ export function describeSheet(set, index) {
     carrierCode: code(set.roomCode,source.carrier.stock,source.carrier.index),
     laminateCodes: source.laminates?.map(ref => ref ? code(set.roomCode,ref.stock,ref.index) : null),
     total: set.sheets.length, parts, cuttingList: [...cuttingList.values()],
+    edgeBindingMm: set.materialIndex < 2 ? panelPerimeterMm(parts) : null,
     use: Math.round(1000 * used / (STOCK.width * STOCK.height)) / 10,
   };
 }
