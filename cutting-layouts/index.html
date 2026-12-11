@@ -80,6 +80,17 @@
     <p class="sheet-lamination"><strong>Edge binding required <span id="edge-binding-total"></span></strong><br>
       18 mm plywood only. All four edges, before waste allowance.</p>
     <p id="pool-note" role="status" hidden></p>
+    <section class="cut-layouts" aria-labelledby="cost-title">
+      <h3 id="cost-title">Material cost estimate</h3>
+      <div class="table-wrap">
+        <table aria-labelledby="cost-title" id="material-cost">
+          <thead></thead>
+          <tbody></tbody>
+          <tfoot><tr class="subtotal"><th scope="row" colspan="3">Total material cost</th><td id="material-cost-total"></td></tr></tfoot>
+        </table>
+      </div>
+      <p id="material-cost-edge"></p>
+    </section>
     <div id="results"></div>
     <section class="cut-layouts" id="nearby-check-section" hidden>
       <h3>Nearby wardrobe checks</h3>
@@ -123,5 +134,5 @@
   </section>
   </div>
 </main>
-<script type="module" src="app.mjs?v=15"></script>
+<script type="module" src="app.mjs?v=16"></script>
 </body></html>

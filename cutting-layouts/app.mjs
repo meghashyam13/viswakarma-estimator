@@ -1,6 +1,7 @@
 import { MATERIALS, TYPES, OPTIONS, STOCK_SECTIONS, edgeBindingMetres, estimate, quotationRows } from "./estimate.mjs?v=15";
 import { looksLikeFloorPlan, readQuotation } from "./quote.mjs?v=15";
-import { reportPdf } from "./report.mjs?v=15";
+import { reportPdf } from "./report.mjs?v=16";
+import { COST_HEADERS, formatRupees, materialCost, materialCostRow } from "./material-cost.mjs?v=16";
 import { renderCutPreview } from "./cut-preview.mjs?v=15";
 
 import { finishNames, laminateOrder, panelFinish, WORKSHOP_STEPS, workshopIndex } from "./workshop.mjs?v=15";
@@ -94,6 +95,28 @@ function renderInputs() {
   $("calculate").disabled = state.busy || !state.rows.length;
 }
 
+function renderMaterialCost(result) {
+  const cost = materialCost(result.totals,result.edgeBindingMm);
+  const table = $("material-cost");
+  const heading = create("tr");
+  for (const label of COST_HEADERS) {
+    const cell = create("th",label);
+    cell.scope = "col";
+    heading.append(cell);
+  }
+  table.tHead.replaceChildren(heading);
+  const body = table.tBodies[0];
+  body.replaceChildren();
+  for (const line of cost.lines) {
+    const row = create("tr");
+    for (const value of materialCostRow(line)) row.append(create("td",value));
+    body.append(row);
+  }
+  $("material-cost-total").textContent = formatRupees(cost.total);
+  $("material-cost-edge").textContent = "Edge binding: " + edgeBindingMetres(result.edgeBindingMm) +
+    " required for 18 mm ply. Purchase " + cost.purchasedEdgeMetres + " m in whole rolls.";
+}
+
 function renderReport(result) {
   $("summary").replaceChildren();
   result.totals.forEach((count,i) => {
@@ -105,6 +128,7 @@ function renderReport(result) {
   });
   $("ply-breakdown").textContent = STOCK_SECTIONS.map(([,name],i) => name+" · "+result.plyBreakdown[i]).join("  |  ");
   $("edge-binding-total").textContent = edgeBindingMetres(result.edgeBindingMm);
+  renderMaterialCost(result);
   const poolMessages = [];
   if (result.pooled) poolMessages.push("Project totals include shared sheets. Room subtotals are standalone estimates.");
   if (result.missingSharingFinishes) poolMessages.push("Enter missing laminate finish SKUs to check for more savings across rooms.");
